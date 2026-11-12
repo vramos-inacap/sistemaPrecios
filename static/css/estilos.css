@@ -1,0 +1,43 @@
+/* Estilos propios que complementan a Bootstrap */
+
+/* Punto verde junto al nombre del sistema */
+.punto-verde {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5fd38d;
+  margin-right: 4px;
+}
+
+/* Tarjetas de indicadores (KPI) con borde de color a la izquierda */
+.kpi { border-left: 4px solid var(--bs-primary); }
+.kpi-rojo { border-left-color: var(--bs-danger); }
+.kpi-amarillo { border-left-color: var(--bs-warning); }
+
+/* Productos donde un competidor supera el umbral */
+.fila-riesgo { box-shadow: inset 4px 0 0 var(--bs-danger); }
+.fila-riesgo > td { background-color: #fff8f8; }
+
+/* Cada competidor en una fila de 3 columnas: nombre | precio + envío = total | brecha */
+.fila-comp {
+  display: grid;
+  grid-template-columns: 105px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 0;
+}
+.fila-comp .badge { justify-self: end; }
+
+/* En celulares la tabla se desplaza hacia el lado en vez de aplastarse */
+.tabla-ancha { min-width: 760px; }
+
+/* Buscador del dashboard */
+.buscador { max-width: 220px; }
+
+/* Alertas: borde según el tipo */
+.alerta-brecha { border-left: 3px solid var(--bs-danger); }
+.alerta-url_rota { border-left: 3px solid var(--bs-warning); }
+
+/* La columna numérica no se corta */
+.table td.text-end { white-space: nowrap; }

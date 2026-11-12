@@ -1,0 +1,46 @@
+# Entorno completo local: MySQL + aplicación web + planificador de extracción.
+#   docker compose up --build
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: sistema_precios
+      MYSQL_USER: precios_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-precios_local_2026}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_local_2026}
+    volumes:
+      - datos_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+
+  web:
+    build: .
+    environment: &entorno
+      DEBUG: "False"
+      SECRET_KEY: ${SECRET_KEY:-clave-local-docker-cambiar}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SECURE_SSL_REDIRECT: "False"
+      DB_ENGINE: mysql
+      DB_HOST: db
+      DB_NAME: sistema_precios
+      DB_USER: precios_app
+      DB_PASSWORD: ${DB_PASSWORD:-precios_local_2026}
+      EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  planificador:
+    build: .
+    command: python manage.py ejecutar_extraccion --bucle --cada 600
+    environment: *entorno
+    depends_on:
+      web:
+        condition: service_started
+
+volumes:
+  datos_mysql:

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block contenido %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item active">{{ producto.sku }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ producto.nombre }}</h1>
+    <p class="text-secondary mb-0">
+      SKU {{ producto.sku }} · Precio propio {{ producto.precio_propio|clp }} · Umbral de alerta {{ umbral|pct }}
+      {% if not producto.activo %}<span class="badge text-bg-secondary">inactivo</span>{% endif %}
+    </p>
+  </div>
+  {% if permisos.gestionar_productos %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'producto_editar' producto.pk %}">Editar producto</a>
+    <a class="btn btn-primary" href="{% url 'mapeo_nuevo' producto.pk %}">+ URL de competidor</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-header bg-white fw-semibold">URLs mapeadas (RF-01)</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Competidor</th><th>URL</th><th>Estado</th><th class="text-end">Errores seguidos</th>{% if permisos.gestionar_productos %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for m in mapeos %}
+        <tr>
+          <td>{{ m.competidor }}</td>
+          <td class="small text-break">{{ m.url }}</td>
+          <td><span class="badge {% if m.estado == 'OK' %}text-bg-success{% elif m.estado == 'REVISION' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ m.get_estado_display }}</span></td>
+          <td class="text-end">{{ m.errores_consecutivos }}</td>
+          {% if permisos.gestionar_productos %}
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'mapeo_editar' producto.pk m.pk %}">Editar</a>
+            <form method="post" action="{% url 'mapeo_eliminar' m.pk %}" class="d-inline"
+                  data-confirmar="¿Eliminar la URL de {{ m.competidor }}?">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger">Eliminar</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-secondary">Sin URLs.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Historial de capturas</div>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle mb-0">
+      <thead class="table-light"><tr><th>Fecha</th><th>Competidor</th><th class="text-end">Precio</th><th class="text-end">Envío</th><th class="text-end">Total</th><th class="text-end">Brecha</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for c in historial %}
+        <tr>
+          <td class="text-nowrap">{{ c.fecha_captura|date:"d-m-Y H:i:s" }}</td>
+          <td>{{ c.mapeo.competidor }}</td>
+          <td class="text-end">{{ c.precio_producto|clp }}</td>
+          <td class="text-end">{{ c.costo_envio|clp }}</td>
+          <td class="text-end">{{ c.precio_total|clp }}</td>
+          <td class="text-end">{{ c.brecha_pct|pct }}</td>
+          <td>
+            {% if c.estado == "EXITOSA" %}<span class="badge text-bg-success">Exitosa</span>
+            {% else %}<span class="badge text-bg-danger">Error de captura</span> <span class="small text-secondary">{{ c.mensaje_error }}</span>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-secondary">Aún no hay capturas.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

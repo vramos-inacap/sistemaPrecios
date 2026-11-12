@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>{{ tienda.nombre }} - {{ nombre }}</title></head>
+<body>
+  <p><em>Tienda simulada para la demostración del prototipo.</em></p>
+  <h1>{{ tienda.nombre }}</h1>
+  <div class="ficha-producto">
+    <h2>{{ nombre }}</h2>
+    <p>Precio oferta: <strong class="precio-oferta">${{ precio }}</strong></p>
+    <p>Despacho a domicilio: <span class="costo-envio">{% if envio %}${{ envio }}{% else %}Gratis{% endif %}</span></p>
+  </div>
+</body></html>

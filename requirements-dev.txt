@@ -1,0 +1,6 @@
+-r requirements.txt
+# Calidad y seguridad (se usan en el pipeline de CI)
+coverage>=7.6
+ruff>=0.8
+bandit>=1.8
+pip-audit>=2.7

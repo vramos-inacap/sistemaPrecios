@@ -1,0 +1,67 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Sistema Inteligente de Precios{% endblock %}</title>
+  <!-- Bootstrap 5 desde el CDN. "integrity" verifica que el archivo no fue alterado. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+</head>
+<body class="bg-body-tertiary">
+
+{% if user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-xl">
+    <a class="navbar-brand fw-semibold" href="{% url 'dashboard' %}">
+      <span class="punto-verde"></span> Sistema Inteligente de Precios
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+            aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      {% with url=request.resolver_match.url_name %}
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {% if url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link {% if url == 'alertas' %}active{% endif %}" href="{% url 'alertas' %}">Alertas</a></li>
+        {% if permisos.gestionar_competidores %}
+        <li class="nav-item"><a class="nav-link {% if url == 'competidores' %}active{% endif %}" href="{% url 'competidores' %}">Competidores</a></li>
+        {% endif %}
+        {% if permisos.configurar_sistema %}
+        <li class="nav-item"><a class="nav-link {% if url == 'configuracion' %}active{% endif %}" href="{% url 'configuracion' %}">Configuración</a></li>
+        {% endif %}
+        {% if permisos.ver_auditoria %}
+        <li class="nav-item"><a class="nav-link {% if url == 'auditoria' %}active{% endif %}" href="{% url 'auditoria' %}">Auditoría</a></li>
+        {% endif %}
+      </ul>
+      {% endwith %}
+      <div class="d-flex align-items-center gap-2 text-white small">
+        <span>{{ user.get_username }}</span>
+        <span class="badge rounded-pill text-bg-light">{{ rol_actual|default:"sin rol" }}</span>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-outline-light ms-2">Salir</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</nav>
+{% endif %}
+
+<main class="container-xl py-4">
+  {% for m in messages %}
+    <div class="alert alert-{{ m.tags }} alert-dismissible fade show" role="alert">
+      {{ m }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

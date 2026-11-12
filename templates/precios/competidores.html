@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Competidores</h1>
+  <a class="btn btn-primary" href="{% url 'competidor_nuevo' %}">+ Competidor</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Nombre</th><th>Dominio autorizado</th><th>Forma de lectura</th><th>Selectores CSS (precio / envío)</th><th>Activo</th><th></th></tr></thead>
+      <tbody>
+      {% for c in competidores %}
+        <tr>
+          <td class="fw-semibold">{{ c.nombre }}</td>
+          <td>{{ c.dominio }}</td>
+          <td>{{ c.get_tipo_extractor_display }}</td>
+          <td class="small"><code>{{ c.selector_precio|default:"—" }}</code> / <code>{{ c.selector_envio|default:"—" }}</code></td>
+          <td>{% if c.activo %}<span class="badge text-bg-success">Sí</span>{% else %}<span class="badge text-bg-secondary">No</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'competidor_editar' c.pk %}">Editar</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-secondary">Sin competidores.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

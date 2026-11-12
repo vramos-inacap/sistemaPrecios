@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Registro de auditoría</h1>
+    <p class="text-secondary mb-0">Bitácora que no se puede modificar ni borrar (Ley 21.459). También se guarda en <code>logs/auditoria.log</code>.</p>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <select name="accion" class="form-select">
+      <option value="">Todas las acciones</option>
+      {% for valor, texto in acciones %}<option value="{{ valor }}" {% if valor == accion %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline-primary">Filtrar</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Objeto</th><th>Detalle</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for r in pagina %}
+        <tr>
+          <td class="text-nowrap">{{ r.fecha|date:"d-m-Y H:i:s" }}</td>
+          <td>{{ r.nombre_usuario|default:"sistema" }}</td>
+          <td><span class="badge {% if r.accion == 'LOGIN_FALLIDO' or r.accion == 'ACCESO_DENEGADO' or r.accion == 'LOGIN_BLOQUEADO' or r.accion == 'ERROR_CAPTURA' %}text-bg-danger{% else %}text-bg-light border{% endif %}">{{ r.get_accion_display }}</span></td>
+          <td>{{ r.objeto }}</td>
+          <td class="small">{{ r.detalle|truncatechars:120 }}</td>
+          <td>{{ r.ip|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-secondary">Sin registros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "precios/_paginacion.html" %}
+{% endblock %}

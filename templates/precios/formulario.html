@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="row">
+  <div class="col-lg-7">
+    <h1 class="h3 fw-bold mb-3">{{ titulo }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+          {% endif %}
+          {% for campo in form %}
+            {% if campo.field.widget.input_type == "checkbox" %}
+              <div class="form-check mb-3">
+                {{ campo }}
+                <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+              </div>
+            {% else %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                {% for e in campo.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary">Guardar</button>
+            <a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

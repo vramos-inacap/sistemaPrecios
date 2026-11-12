@@ -1,0 +1,128 @@
+# Pipeline CI/CD del Sistema Inteligente de Precios
+#   1. calidad   -> lint (ruff), análisis estático de seguridad (bandit) y dependencias vulnerables (pip-audit)
+#   2. pruebas   -> migraciones + tests contra MySQL real + cobertura + check --deploy
+#   3. imagen    -> construye la imagen Docker; en "main" la publica en GitHub Container Registry
+#   4. despliegue-> (opcional) Cloud Run, solo en "main" y cuando el equipo active la variable DEPLOY_HABILITADO
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint y reglas de seguridad (ruff)
+        run: ruff check .
+      - name: Análisis estático de seguridad (bandit, severidad media o alta)
+        run: bandit -r precios cuentas auditoria sistemaPrecios -ll -c pyproject.toml
+      - name: Dependencias con vulnerabilidades conocidas (pip-audit)
+        run: pip-audit -r requirements.txt
+
+  pruebas:
+    runs-on: ubuntu-latest
+    needs: calidad
+    strategy:
+      matrix:
+        python-version: ["3.13", "3.14"]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci
+          MYSQL_DATABASE: sistema_precios
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_ENGINE: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: root_ci
+      DB_NAME: sistema_precios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: No hay cambios de modelo sin migración
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests (criterios de aceptación, seguridad, vistas) con cobertura
+        run: |
+          coverage run manage.py test --verbosity 2
+          coverage report --fail-under=80
+      - name: Configuración de producción segura
+        env:
+          DEBUG: "False"
+          SECRET_KEY: ${{ github.run_id }}-clave-solo-para-el-chequeo-de-despliegue-ci
+          ALLOWED_HOSTS: precios.ejemplo.cl
+        run: python manage.py check --deploy --fail-level WARNING
+
+  imagen:
+    runs-on: ubuntu-latest
+    needs: pruebas
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t ghcr.io/${{ github.repository }}:${{ github.sha }} .
+      - name: Publicar imagen (solo main)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMAGEN=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          docker tag ghcr.io/${{ github.repository }}:${{ github.sha }} $IMAGEN:${{ github.sha }}
+          docker tag ghcr.io/${{ github.repository }}:${{ github.sha }} $IMAGEN:latest
+          docker push $IMAGEN:${{ github.sha }}
+          docker push $IMAGEN:latest
+
+  despliegue:
+    runs-on: ubuntu-latest
+    needs: imagen
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_HABILITADO == 'true'
+    environment: produccion   # requiere aprobación manual configurable en GitHub
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: sistema-precios
+          region: southamerica-west1   # Santiago de Chile
+          source: .
+          flags: --add-cloudsql-instances=${{ vars.CLOUDSQL_INSTANCIA }}
+          env_vars: |
+            DEBUG=False
+            ALLOWED_HOSTS=${{ vars.ALLOWED_HOSTS }}
+            CSRF_TRUSTED_ORIGINS=${{ vars.CSRF_TRUSTED_ORIGINS }}
+            DB_ENGINE=mysql
+            DB_HOST=/cloudsql/${{ vars.CLOUDSQL_INSTANCIA }}
+            DB_NAME=sistema_precios
+            DB_USER=precios_app
+          secrets: |
+            SECRET_KEY=django-secret-key:latest
+            DB_PASSWORD=db-password:latest
+            Co-Authored-By: Claude Opus 5.5

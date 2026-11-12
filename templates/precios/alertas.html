@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block contenido %}
+<h1 class="h3 fw-bold mb-3">Alertas</h1>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Competidor</th><th class="text-end">Brecha</th><th>Mensaje</th><th>Correo</th></tr></thead>
+      <tbody>
+      {% for a in pagina %}
+        <tr>
+          <td class="text-nowrap">{{ a.fecha|date:"d-m-Y H:i" }}</td>
+          <td><span class="badge {% if a.tipo == 'BRECHA' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ a.get_tipo_display }}</span></td>
+          <td><a href="{% url 'producto_detalle' a.mapeo.producto_id %}">{{ a.mapeo.producto.nombre }}</a></td>
+          <td>{{ a.mapeo.competidor }}</td>
+          <td class="text-end">{{ a.brecha_pct|pct }}</td>
+          <td class="small">{{ a.mensaje }}</td>
+          <td>{% if a.enviada %}<span class="badge text-bg-success">Enviado</span>{% else %}<span class="badge text-bg-secondary">No enviado</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-secondary">Sin alertas.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "precios/_paginacion.html" %}
+{% endblock %}

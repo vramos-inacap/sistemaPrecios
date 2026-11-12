@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>{{ tienda.nombre }} - {{ nombre }}</title></head>
+<body>
+  <p><em>Tienda simulada para la demostración del prototipo.</em></p>
+  <header><h1>{{ tienda.nombre }} ¡Ofertas!</h1></header>
+  <article itemscope itemtype="https://schema.org/Product">
+    <h2 itemprop="name">{{ nombre }}</h2>
+    <p>Ahora: $<span itemprop="price" content="{{ precio }}">{{ precio }}</span> CLP</p>
+    <p>Envío: $<span id="envio">{{ envio }}</span></p>
+  </article>
+</body></html>

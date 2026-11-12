@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso denegado{% endblock %}
+{% block contenido %}
+<div class="text-center py-5">
+  <h1 class="display-6 fw-semibold">Acceso denegado</h1>
+  <p class="text-secondary">Tu rol no tiene permiso para esta acción. El intento quedó registrado en la auditoría.</p>
+  <a class="btn btn-outline-primary" href="{% url 'dashboard' %}">Volver al dashboard</a>
+</div>
+{% endblock %}
