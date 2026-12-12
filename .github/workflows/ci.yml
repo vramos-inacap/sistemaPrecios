@@ -60,6 +60,9 @@ jobs:
       DB_USER: root
       DB_PASSWORD: root_ci
       DB_NAME: sistema_precios
+      # Clave temporal solo para esta ejecución: settings.py exige SECRET_KEY fuera de
+      # "manage.py test" (por ejemplo en makemigrations --check). No es un secreto real.
+      SECRET_KEY: ci-${{ github.run_id }}-clave-temporal-solo-para-pruebas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -71,8 +74,10 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Tests (criterios de aceptación, seguridad, vistas) con cobertura
         run: |
-          coverage run --branch manage.py test --verbosity 2
+          coverage run --branch manage.py test --verbosity 2 --exclude-tag=rendimiento
           coverage report --fail-under=80
+      - name: Tests de rendimiento (RNF-03), sin cobertura para medir tiempos reales
+        run: python manage.py test --tag=rendimiento --verbosity 2
       - name: Configuración de producción segura
         env:
           DEBUG: "False"

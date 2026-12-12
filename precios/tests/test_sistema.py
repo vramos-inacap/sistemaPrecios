@@ -7,7 +7,7 @@ from unittest import mock
 
 
 from django.core import mail
-from django.test import Client, TestCase
+from django.test import Client, TestCase, tag
 from django.urls import reverse
 from openpyxl import load_workbook
 
@@ -109,8 +109,12 @@ class FlujoCompletoTests(TestCase):
         self.assertEqual(analista.get(reverse("dashboard")).status_code, 200)
 
 
+@tag("rendimiento")
 class RendimientoTests(TestCase):
     """RNF-03: el dashboard debe responder en menos de 2 segundos.
+
+    Etiqueta "rendimiento": en el pipeline se ejecutan aparte y sin medir cobertura,
+    porque la instrumentación de coverage hace el código ~10 veces más lento.
 
     Volumen: 200 productos x 4 competidores x 5 capturas = 4.000 capturas.
     """
