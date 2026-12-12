@@ -5,10 +5,12 @@ Si un competidor falla (HTTP 500, timeout, HTML distinto), se registra la
 captura como "Error de captura" y el bucle SIGUE con los demás.
 """
 import logging
+import threading
 import time
 from datetime import timedelta
 
-from django.db import transaction
+from django.conf import settings
+from django.db import connections, transaction
 from django.utils import timezone
 
 from auditoria.models import RegistroAuditoria
@@ -23,6 +25,34 @@ from .notificadores import NotificadorEmail, NotificadorRegistro
 
 logger = logging.getLogger("precios")
 
+# Una ejecución sin fecha de fin más antigua que esto se considera abandonada
+# (por ejemplo, si el proceso se reinició a mitad de camino) y ya no bloquea.
+MINUTOS_EJECUCION_ABANDONADA = 30
+
+
+def ejecutar_en_segundo_plano(funcion):
+    """Corre la extracción fuera de la petición web (defecto D-03).
+
+    Antes la extracción manual se hacía dentro de la petición: con muchas URLs
+    superaba el límite de 60 s de Gunicorn, el proceso se cortaba y la ejecución
+    quedaba a medias. Ahora la petición responde de inmediato y el trabajo sigue
+    en un hilo. En las pruebas automatizadas se ejecuta en línea (setting
+    EXTRACCION_EN_SEGUNDO_PLANO=False) para poder verificar el resultado.
+    """
+    if not getattr(settings, "EXTRACCION_EN_SEGUNDO_PLANO", True):
+        return funcion()
+
+    def envoltura():
+        try:
+            funcion()
+        except Exception:
+            logger.exception("Falló la extracción en segundo plano")
+        finally:
+            connections.close_all()  # el hilo no debe dejar conexiones abiertas
+
+    threading.Thread(target=envoltura, name="extraccion-manual", daemon=True).start()
+    return None
+
 
 class ServicioExtraccion:
     def __init__(self, fabrica=None, comparador=None, dormir=time.sleep):
@@ -34,6 +64,16 @@ class ServicioExtraccion:
             [NotificadorEmail(self.config.lista_correos()), NotificadorRegistro()]
         )
         self.dormir = dormir
+
+    @staticmethod
+    def hay_ejecucion_en_curso(ahora=None):
+        """Candado compartido por todos los procesos (web y planificador), porque vive
+        en la base de datos: evita dos extracciones simultáneas (doble clic, o el
+        planificador y un usuario al mismo tiempo)."""
+        ahora = ahora or timezone.now()
+        return EjecucionExtraccion.objects.filter(
+            fin__isnull=True, inicio__gte=ahora - timedelta(minutes=MINUTOS_EJECUCION_ABANDONADA)
+        ).exists()
 
     def corresponde_ejecutar(self, ahora=None):
         """¿Ya pasó la frecuencia configurada (6/12/24 h) desde la última ejecución?"""
@@ -48,29 +88,32 @@ class ServicioExtraccion:
             .order_by("competidor__nombre", "pk")
         )
 
-    def ejecutar(self, origen=EjecucionExtraccion.Origen.PROGRAMADA, usuario=None, request=None):
-        ejecucion = EjecucionExtraccion.objects.create(origen=origen, usuario=usuario)
+    def ejecutar(self, origen=EjecucionExtraccion.Origen.PROGRAMADA, usuario=None, request=None, ejecucion=None):
+        ejecucion = ejecucion or EjecucionExtraccion.objects.create(origen=origen, usuario=usuario)
         mapeos = list(self.mapeos_a_procesar())
         pausa = float(self.config.pausa_entre_peticiones_seg)
-        for i, mapeo in enumerate(mapeos):
-            if i and pausa:
-                self.dormir(pausa)  # cortesía con los sitios: no saturarlos
-            ejecucion.total += 1
-            try:
-                captura = self._procesar_exitoso(mapeo)
-                ejecucion.exitosas += 1
-                if self.comparador.evaluar_captura(captura):
-                    ejecucion.alertas += 1
-            except ErrorExtraccion as exc:
-                ejecucion.fallidas += 1
-                self._procesar_error(mapeo, str(exc))
-            except Exception as exc:  # fallo inesperado: se registra y se continúa
-                ejecucion.fallidas += 1
-                logger.exception("Error inesperado procesando %s", mapeo)
-                self._procesar_error(mapeo, f"Error interno: {exc.__class__.__name__}")
-
-        ejecucion.fin = timezone.now()
-        ejecucion.save()
+        try:
+            for i, mapeo in enumerate(mapeos):
+                if i and pausa:
+                    self.dormir(pausa)  # cortesía con los sitios: no saturarlos
+                ejecucion.total += 1
+                try:
+                    captura = self._procesar_exitoso(mapeo)
+                    ejecucion.exitosas += 1
+                    if self.comparador.evaluar_captura(captura):
+                        ejecucion.alertas += 1
+                except ErrorExtraccion as exc:
+                    ejecucion.fallidas += 1
+                    self._procesar_error(mapeo, str(exc))
+                except Exception as exc:  # fallo inesperado: se registra y se continúa
+                    ejecucion.fallidas += 1
+                    logger.exception("Error inesperado procesando %s", mapeo)
+                    self._procesar_error(mapeo, f"Error interno: {exc.__class__.__name__}")
+        finally:
+            # Pase lo que pase, la ejecución queda cerrada con sus totales (antes
+            # quedaba sin fecha de fin si el proceso se cortaba).
+            ejecucion.fin = timezone.now()
+            ejecucion.save()
         self.config.ultima_ejecucion = ejecucion.fin
         self.config.save(update_fields=["ultima_ejecucion"])
         ServicioComparacionPrecios.invalidar_cache()

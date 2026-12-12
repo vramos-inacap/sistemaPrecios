@@ -35,6 +35,9 @@ class Command(BaseCommand):
             self._una_vez(forzar=opciones["forzar"])
 
     def _una_vez(self, forzar):
+        if ServicioExtraccion.hay_ejecucion_en_curso():
+            self.stdout.write("Hay otra extracción en curso; se omite esta revisión.")
+            return
         servicio = ServicioExtraccion()
         if not forzar and not servicio.corresponde_ejecutar():
             self.stdout.write(

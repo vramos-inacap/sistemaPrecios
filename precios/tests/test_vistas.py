@@ -48,7 +48,9 @@ class DashboardYReportesTests(TestCase):
 
     def test_dashboard_usa_cache_rnf03(self):
         self.client.get(reverse("dashboard"))
-        with self.assertNumQueries(0):
+        # Con la caché compartida en la base de datos, un acierto cuesta una sola
+        # consulta (leer la fila de la caché) en vez de recalcular todo el dashboard.
+        with self.assertNumQueries(1):
             ServicioComparacionPrecios().datos_dashboard()
 
     def test_cache_se_invalida_al_editar_productos(self):

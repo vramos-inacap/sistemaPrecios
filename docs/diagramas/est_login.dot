@@ -1,0 +1,24 @@
+digraph L {
+  graph [fontname="Arial", pad=0.25, bgcolor=white, nodesep=0.35, ranksep=0.38];
+  node [fontname="Arial", fontsize=14, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1f7ab8", fontcolor="#1f2a37", margin="0.14,0.07", penwidth=1.2];
+  edge [fontname="Arial", fontsize=12.5, color="#5f6b7a", fontcolor="#33415c", penwidth=1.3, arrowsize=0.8];
+  graph [rankdir=LR, nodesep=0.8, ranksep=1.3];
+  node [fontsize=15, margin="0.2,0.1"];
+  ini [shape=circle, label="", width=0.25, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  S [label=<<b>Sin sesión</b>>];
+  I [label=<<b>Con intentos fallidos</b><br/><font point-size="12">contador 1 a 4</font>>, fillcolor="#fff4d6", color="#b07d00"];
+  B [label=<<b>Bloqueado</b><br/><font point-size="12">HTTP 429 · 15 min</font>>, fillcolor="#fde8e8", color="#c0392b"];
+  A [label=<<b>Sesión activa</b><br/><font point-size="12">máx. 8 h</font>>, fillcolor="#e3f4e8", color="#2e8b57"];
+  ini -> S;
+  S -> A [label="credenciales correctas\n/ LOGIN_OK"];
+  S -> I [label="credenciales incorrectas\n/ contador = 1"];
+  I -> I [label="incorrectas [contador < 5]\n/ contador + 1"];
+  I -> B [label="5.º fallo"];
+  I -> A [label="correctas / contador = 0"];
+  B -> B [label="nuevo intento\n/ LOGIN_BLOQUEADO"];
+  B -> S [label="15 min desde\nel último fallo", style=dashed];
+  I -> S [label="15 min desde\nel último fallo", style=dashed];
+  A -> S [label="cerrar sesión\no expiran 8 h"];
+  nota [shape=note, label="Contador por IP + usuario.\nEl mensaje de error es siempre\ngenérico (no revela si existe).", fillcolor="#fff8e1", color="#b07d00", fontsize=12.5];
+  B -> nota [style=dotted, arrowhead=none];
+}

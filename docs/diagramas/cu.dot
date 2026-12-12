@@ -1,0 +1,66 @@
+digraph CU {
+  graph [rankdir=LR, fontname="Arial", nodesep=0.22, ranksep=1.1, pad=0.3, bgcolor=white, splines=true, newrank=true];
+  node [fontname="Arial", fontsize=15];
+  edge [fontname="Arial", fontsize=13, color="#5f6b7a", fontcolor="#33415c", arrowhead=none, penwidth=1.3];
+
+  node [shape=box, style="rounded,filled,bold", fillcolor="#f1f3f4", color="#5f6b7a", margin="0.15,0.08"];
+  LEC [label=<<b>Lector</b><br/><i><font point-size="13">Gerente de Pricing</font></i>>];
+  ANA [label=<<b>Analista</b><br/><i><font point-size="13">Analista de Competencia</font></i>>];
+  ADM [label=<<b>Administrador</b><br/><i><font point-size="13">Líder de TI</font></i>>];
+  PLA [label=<<b>Planificador</b><br/><i><font point-size="13">reloj del sistema</font></i>>];
+  VIS [label=<<b>Visitante</b><br/><i><font point-size="13">sin sesión</font></i>>];
+
+  subgraph cluster_s {
+    label=<<b>Sistema Inteligente de Precios — versión 2.1</b>>; fontsize=17; fontcolor="#1f3a5f";
+    style="rounded"; color="#1f7ab8"; penwidth=1.5; margin=14;
+    node [shape=ellipse, style=filled, margin="0.05,0.03", width=3.4];
+    node [fillcolor="#e8f0fe", color="#1f7ab8"];
+    DAS [label="Consultar dashboard\ncomparativo (RF-03)"];
+    EXP [label="Exportar reporte\nExcel / PDF (RF-05)"];
+    MAP [label="Mapear producto con\nURLs de competidores (RF-01)"];
+    MAIL [label="Enviar alerta por\nemail (RF-04)"];
+    USR [label="Gestionar usuarios\ny roles"];
+    node [fillcolor="#fff4d6", color="#b07d00"];
+    LOG [label="Iniciar sesión\n(con bloqueo por intentos)"];
+    PRO [label="Gestionar productos\ny umbral por producto"];
+    EXT [label="Extraer precio y\ncosto de envío (RF-02)"];
+    CFG [label="Configurar sistema\n(umbral general, frecuencia)"];
+    node [fillcolor="#e3f4e8", color="#2e8b57"];
+    HIS [label="Ver detalle e historial\nde un producto"];
+    ALE [label="Consultar alertas"];
+    MAN [label="Ejecutar extracción\nmanual"];
+    REV [label="Marcar URL\n«Requiere revisión»"];
+    COM [label="Gestionar competidores\n(dominio y forma de lectura)"];
+    AUD [label="Consultar registro\nde auditoría"];
+    INI [label="Ver página de inicio\n(servicios y roles)"];
+  }
+
+  node [shape=box, style="rounded,filled,dashed", fillcolor="#fafafa", color="#9aa0a6"];
+  SIT [label=<<b>Sitio competidor</b>>];
+  SMTP [label=<<b>Servidor de correo</b>>];
+
+  ADM -> ANA [arrowhead=empty, style=solid, label="  hereda  ", constraint=false];
+  ANA -> LEC [arrowhead=empty, style=solid, label="  hereda  ", constraint=false];
+  {rank=same; VIS; LEC; ANA; PLA; ADM;}
+  VIS -> LEC -> ANA -> PLA -> ADM [style=invis];
+  VIS -> INI;
+  LEC -> {LOG DAS HIS ALE EXP};
+  ANA -> {PRO MAP MAN};
+  ADM -> {COM CFG AUD USR};
+  PLA -> EXT;
+  MAN -> EXT [style=dashed, arrowhead=vee, label="«include»"];
+  MAIL -> EXT [style=dashed, arrowhead=vee, label="«extend»\nsi brecha > umbral"];
+  REV -> EXT [style=dashed, arrowhead=vee, label="«extend»\nsi N errores seguidos"];
+  EXT -> SIT;
+  MAIL -> SMTP;
+  {rank=same; SIT; SMTP;}
+
+  subgraph cluster_ley { label=""; color=white;
+    node [shape=box, style="filled", fontsize=12, width=1.6, margin="0.08,0.04"];
+    L1 [label="Sin cambios", fillcolor="#e8f0fe", color="#1f7ab8"];
+    L2 [label="Modificado", fillcolor="#fff4d6", color="#b07d00"];
+    L3 [label="Nuevo (v2 o v2.1)", fillcolor="#e3f4e8", color="#2e8b57"];
+  }
+  {rank=same; L1; L2; L3; SIT;}
+  L1 -> L2 -> L3 [style=invis];
+}

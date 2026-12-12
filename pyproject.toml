@@ -9,16 +9,17 @@ select = ["E", "W", "F", "B", "S"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S105", "S106", "S108"]
+"*/tests/*" = ["S101", "S105", "S106", "S108"]
 "sistemaPrecios/*" = ["F403", "F405", "S105", "S110"]
 
 [tool.coverage.run]
+branch = true
 source = ["precios", "cuentas", "auditoria"]
-omit = ["*/migrations/*", "tienda_demo/*", "*/management/commands/cargar_demo.py"]
+omit = ["*/migrations/*", "*/tests/*", "tienda_demo/*", "*/management/commands/cargar_demo.py"]
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
 
 [tool.bandit]
-exclude_dirs = ["tests", ".venv", "venv"]
+exclude_dirs = ["precios/tests", "cuentas/tests", "auditoria/tests", ".venv", "venv"]

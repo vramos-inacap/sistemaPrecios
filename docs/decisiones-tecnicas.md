@@ -8,7 +8,7 @@ Ley 21.459 y justificación de decisiones (trade-offs).
 | Elemento | Decisión |
 |---|---|
 | Repositorio | Git + GitHub. Ramas `main` (producción), `develop` (integración) y `feature/*`. Todo cambio entra por pull request revisado por otro integrante. |
-| CI/CD | GitHub Actions: calidad → pruebas con MySQL real → imagen Docker → despliegue opcional a Cloud Run. |
+| CI/CD | GitHub Actions: calidad → pruebas con MySQL real → imagen Docker verificada y publicada en GitHub Container Registry (entrega continua). |
 | Entornos | Un solo `sistemaPrecios/settings.py`. El archivo `.env` define el entorno: `DEBUG=True` (desarrollo), `DEBUG=False` (producción: HTTPS, HSTS, cookies seguras) y `manage.py test` activa el modo de pruebas. |
 | Secretos | Fuera del código: `.env` en local (ignorado por Git), *GitHub Secrets* en CI y *Secret Manager* en la nube. |
 | Contenedores | `Dockerfile` (usuario sin privilegios) y `docker-compose.yml` (MySQL + web + planificador) para que todos tengan el mismo entorno. |
@@ -78,3 +78,16 @@ El prototipo ayuda a **prevenir** estos delitos y a **aportar evidencia** si ocu
 | **Planificador por comando** (vs. Celery) | Sin infraestructura extra (Redis/colas); funciona con cron, Windows o Cloud Scheduler. | Las extracciones largas no se reparten entre varios procesos. |
 | **Caché del dashboard** | Cumple RNF-03 (< 2 s) sin consultar todas las capturas en cada visita. | Datos hasta 5 min desfasados (se invalida al extraer o editar). |
 | **Ética sobre "rotación de headers"** | La Etapa 1 proponía rotar headers para evitar bloqueos; se reemplazó por User-Agent honesto, pausa entre peticiones y respeto de robots.txt. | Un sitio que bloquee al bot no se podrá monitorear: se respeta su decisión. |
+
+## 7. Cambios de la Etapa 3 (pruebas, seguridad y corrección de defectos)
+
+| Defecto | Severidad | Corrección | Prueba de regresión |
+|---|---|---|---|
+| D-01 El bloqueo por intentos fallidos se contaba por separado en cada proceso de Gunicorn (12 intentos → 10 procesados) | Alta | Caché en la base de datos (`DatabaseCache`, tabla `cache_sistema`) compartida por todos los procesos | `test_defectos.D01…`, `test_integracion.CacheCompartidaTests` |
+| D-02 El dashboard no se enteraba de las extracciones hechas por el planificador (datos viejos hasta 5 min) | Media | La misma caché compartida | `test_integracion.CacheCompartidaTests.test_otro_proceso_ve_la_invalidacion` |
+| D-03 La extracción manual corría dentro de la petición: con muchas URLs Gunicorn la cortaba a los 60 s (HTTP 500) y la ejecución quedaba a medias; un doble clic lanzaba dos extracciones | Media | Extracción en segundo plano, candado en la base de datos (`hay_ejecucion_en_curso`) y cierre garantizado con `finally` | `test_defectos.D03…` |
+| D-04 El formulario de URL ocultaba el error de dominio cuando el competidor estaba repetido | Baja | Se valida el dominio también en ese caso | `test_defectos.D04…` |
+| D-05 El dashboard hacía una consulta SQL por cada URL (N+1: 808 consultas con 800 URLs) | Media | Subconsulta + carga en bloque: 9 consultas en total | `test_sistema.RendimientoTests.test_consultas_no_crecen_con_los_datos` |
+| D-06 Línea duplicada en la vista de productos | Baja (mantenibilidad) | Eliminada | — |
+
+La tabla de caché se crea sola con `python manage.py migrate` (migración `precios/0002_tabla_cache`).

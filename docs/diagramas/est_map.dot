@@ -1,0 +1,25 @@
+digraph E {
+  graph [fontname="Arial", pad=0.25, bgcolor=white, nodesep=0.35, ranksep=0.38];
+  node [fontname="Arial", fontsize=14, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1f7ab8", fontcolor="#1f2a37", margin="0.14,0.07", penwidth=1.2];
+  edge [fontname="Arial", fontsize=12.5, color="#5f6b7a", fontcolor="#33415c", penwidth=1.3, arrowsize=0.8];
+  graph [rankdir=LR, nodesep=0.9, ranksep=1.5];
+  node [fontsize=15, margin="0.2,0.1"];
+  ini [shape=circle, label="", width=0.25, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  fin [shape=doublecircle, label="", width=0.18, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  P [label=<<b>Pendiente</b>>];
+  O [label=<<b>Operativa</b><br/><font point-size="12">entry / errores = 0</font>>, fillcolor="#e3f4e8", color="#2e8b57"];
+  R [label=<<b>Requiere revisión</b><br/><font point-size="12">entry / alerta URL_ROTA</font>>, fillcolor="#fde8e8", color="#c0392b"];
+  ini -> P [label="el Analista\nregistra la URL"];
+  P -> O [label="captura exitosa"];
+  O -> R [label="error [errores ≥ N]"];
+  P -> R [label="error [errores ≥ N]"];
+  R -> O [label="captura exitosa"];
+  P -> P [label="error [errores < N]\n/ errores + 1"];
+  O -> O [label="error [errores < N]\n/ errores + 1"];
+  R -> R [label="error / errores + 1\n(sin alerta nueva)"];
+  O -> P [label="se edita la URL", style=dashed];
+  R -> P [label="se edita la URL", style=dashed];
+  {P O R} -> fin [label="se elimina", color="#9aa0a6", fontcolor="#5f6b7a"];
+  nota [shape=note, label="N = errores_para_revision\n(3 por defecto, configurable)", fillcolor="#fff8e1", color="#b07d00", fontsize=12.5];
+  R -> nota [style=dotted, arrowhead=none];
+}

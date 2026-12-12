@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor A as Analista
+  participant V as vista ejecutar_extraccion
+  participant S as ServicioExtraccion
+  participant BD as MySQL
+  participant H as Hilo en segundo plano
+  A->>V: POST con token CSRF
+  V->>S: hay_ejecucion_en_curso()
+  S->>BD: ¿ejecución sin fin de menos de 30 min?
+  alt ya hay una en curso
+    V-->>A: 302 «ya hay una en curso»
+  else libre
+    V->>BD: crea EjecucionExtraccion (MANUAL, sin fin)
+    V->>H: ejecutar_en_segundo_plano(servicio.ejecutar)
+    V-->>A: 302 inmediato («iniciada»)
+    Note over A,V: responde en milisegundos, sin<br/>depender del límite de 60 s
+    H->>S: ejecutar(ejecucion)
+    loop cada URL activa
+      S->>BD: guarda captura, alertas, auditoría
+    end
+    S->>BD: cierra la ejecución (finally) y limpia la caché compartida
+    H->>BD: cierra sus conexiones
+  end

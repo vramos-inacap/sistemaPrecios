@@ -1,0 +1,46 @@
+sequenceDiagram
+  autonumber
+  participant P as Planificador<br/>(ejecutar_extraccion)
+  participant S as ServicioExtraccion
+  participant F as ScraperFactory
+  participant E as IExtractorPrecios
+  participant H as ClienteHTTP
+  participant W as Sitio competidor
+  participant C as ServicioComparacion<br/>Precios
+  participant N as Notificador<br/>Email
+  participant BD as MySQL
+
+  P->>S: hay_ejecucion_en_curso()
+  S-->>P: false (candado en la base de datos)
+  P->>S: corresponde_ejecutar()
+  S-->>P: true (pasó la frecuencia 6/12/24 h)
+  P->>S: ejecutar(PROGRAMADA)
+  loop por cada URL activa (pausa de cortesía entre peticiones)
+    S->>F: crear(competidor)
+    F-->>S: ExtractorGenerico o ExtractorJsonLd
+    S->>E: extraer(url)
+    E->>H: obtener_html(url)
+    Note over H: valida destino (anti-SSRF)<br/>y robots.txt
+    H->>W: GET sin redirecciones, timeout, máx. 2 MB
+    alt HTTP 200
+      W-->>H: HTML
+      H-->>E: html
+      E-->>S: precio + costo de envío
+      S->>BD: PrecioCompetidor EXITOSA, brecha %
+      S->>C: evaluar_captura(captura)
+      opt brecha > umbral y el precio cambió
+        C->>BD: Alerta BRECHA
+        C->>N: actualizar(alerta)
+        N-->>C: correo enviado, alerta.enviada = true
+      end
+    else timeout, HTTP 500, robots.txt o HTML distinto
+      W-->>H: error
+      H-->>S: ErrorExtraccion (RNF-02)
+      S->>BD: PrecioCompetidor ERROR, errores_consecutivos + 1
+      opt errores ≥ N
+        S->>C: alertar_url_rota(mapeo)
+      end
+    end
+  end
+  S->>BD: cierra EjecucionExtraccion (siempre, en finally) y RegistroAuditoria
+  S-->>P: resumen: exitosas, con error, alertas

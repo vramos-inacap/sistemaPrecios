@@ -10,3 +10,6 @@ staticfiles/
 htmlcov/
 .idea/
 .vscode/
+
+# carpeta temporal con archivos que ya no se usan (bórrala a mano)
+_to_delete/

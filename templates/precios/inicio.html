@@ -1,0 +1,240 @@
+{% extends "base_landing.html" %}
+{% block titulo %}Sistema Inteligente de Precios · Monitoreo de la competencia{% endblock %}
+{% block contenido %}
+
+<!-- Portada -->
+<section class="portada pt-5 pb-4 pb-lg-5">
+  <div class="container-xl py-lg-5">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-6">
+        <span class="etiqueta mb-4"><span class="punto" aria-hidden="true"></span>Monitoreo de precios de la competencia</span>
+        <h1 class="mb-4">Sepa a tiempo cuándo un competidor vende más barato</h1>
+        <p class="lead text-secondary mb-4">
+          El sistema revisa automáticamente las páginas de sus competidores, compara el precio final
+          <strong>incluyendo el costo de envío</strong> y le avisa por correo cuando la diferencia supera el umbral que usted define.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-primary btn-lg px-4" href="{% url 'login' %}">Iniciar sesión</a>
+          <a class="btn btn-outline-secondary btn-lg px-4" href="#servicios">Ver servicios</a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <!-- Ejemplo del cálculo que hace el sistema (criterio de aceptación de la Etapa 1) -->
+        <div class="escena">
+          <div class="ticket" aria-label="Ejemplo de comparación de precios">
+            <div class="small text-secondary">Ejemplo de comparación</div>
+            <div class="titulo fs-5 fw-bold mb-2">Smart TV 55 pulgadas</div>
+            <div class="ticket-fila"><span>Su precio</span><span class="cifra fw-semibold">$100.000</span></div>
+            <div class="ticket-fila"><span>Competidor: producto</span><span class="cifra">$80.000</span></div>
+            <div class="ticket-fila"><span>Competidor: envío</span><span class="cifra">+ $5.000</span></div>
+            <div class="ticket-fila ticket-total"><span>Competidor: precio final</span><span class="cifra">$85.000</span></div>
+            <div class="ticket-brecha">
+              <span class="fw-semibold">Brecha</span>
+              <strong class="cifra">15,00 % más barato</strong>
+            </div>
+            <p class="small text-secondary mt-3 mb-0">Con un umbral de 10 %, esta diferencia genera una alerta por correo.</p>
+          </div>
+          <span class="chip chip-envio" aria-hidden="true"><i class="bi bi-truck"></i> Envío incluido en la comparación</span>
+          <span class="chip chip-alerta" aria-hidden="true"><i class="bi bi-bell-fill"></i> Alerta enviada por correo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Servicios -->
+<section id="servicios" class="seccion">
+  <div class="container-xl">
+    <div class="text-center mb-5 revelar">
+      <h2 class="mb-3">Servicios</h2>
+      <p class="intro text-secondary">Todo lo necesario para vigilar los precios de la competencia en un solo lugar.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-8 revelar">
+        <article class="servicio servicio-destacado">
+          <div class="row g-4 align-items-center">
+            <div class="col-md-6">
+              <span class="icono-circulo" aria-hidden="true"><i class="bi bi-search"></i></span>
+              <h3>Monitoreo automático</h3>
+              <p>Revisa las páginas de los competidores cada 6, 12 o 24 horas, o cuando usted lo pida con un clic.</p>
+            </div>
+            <div class="col-md-6">
+              <!-- Ilustración: precio propio vs. competidor en el tiempo -->
+              <svg class="mini-grafico" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">
+                <path class="relleno" d="M0,40 L60,38 L120,42 L180,39 L240,40 L300,38 L300,90 L0,90 Z"/>
+                <path class="linea-propia" d="M0,40 L60,38 L120,42 L180,39 L240,40 L300,38"/>
+                <path class="linea-comp" d="M0,30 L60,34 L120,33 L180,46 L240,62 L300,66"/>
+                <circle class="marca-alerta" cx="240" cy="62" r="5"/>
+              </svg>
+              <div class="leyenda" aria-hidden="true"><span>Su precio</span><span class="comp">Competidor</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="col-lg-4 revelar">
+        <article class="servicio">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-truck"></i></span>
+          <h3>Precio con envío incluido</h3>
+          <p>Registra por separado el precio del producto y el costo de envío, y compara el precio final real.</p>
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-4 revelar">
+        <article class="servicio">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-bell"></i></span>
+          <h3>Alertas por correo</h3>
+          <p>Avisa cuando un competidor supera el umbral de diferencia (10 % por defecto, ajustable por producto).</p>
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-4 revelar">
+        <article class="servicio">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+          <h3>Dashboard comparativo</h3>
+          <p>Muestra cada producto con sus competidores, la brecha porcentual y los productos en riesgo.</p>
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-4 revelar">
+        <article class="servicio">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+          <h3>Reportes Excel y PDF</h3>
+          <p>Descargue la comparación de precios para analizarla o compartirla con su equipo.</p>
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-12 revelar">
+        <article class="servicio d-lg-flex align-items-center gap-4">
+          <span class="icono-circulo mb-lg-0 flex-shrink-0" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+          <div>
+            <h3>Historial y auditoría</h3>
+            <p>Guarda el historial de precios y un registro de cada acción relevante, que nadie puede modificar.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Cómo funciona -->
+<svg class="curva curva-niebla" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0,48 C360,0 1080,0 1440,48 Z"/></svg>
+<section id="como-funciona" class="seccion seccion-niebla pt-4">
+  <div class="container-xl">
+    <h2 class="text-center mb-5 revelar">Cómo funciona</h2>
+    <ol class="linea-tiempo revelar">
+      <li class="paso">
+        <div class="paso-numero" aria-hidden="true">1</div>
+        <h3>Registre sus productos</h3>
+        <p>Ingrese cada producto con su precio de venta.</p>
+      </li>
+      <li class="paso">
+        <div class="paso-numero" aria-hidden="true">2</div>
+        <h3>Asocie los competidores</h3>
+        <p>Agregue la dirección de ese producto en la tienda de cada competidor.</p>
+      </li>
+      <li class="paso">
+        <div class="paso-numero" aria-hidden="true">3</div>
+        <h3>El sistema compara</h3>
+        <p>Lee precio y envío, calcula la brecha y le avisa si supera el umbral.</p>
+      </li>
+      <li class="paso">
+        <div class="paso-numero" aria-hidden="true">4</div>
+        <h3>Usted decide</h3>
+        <p>Revise el dashboard o descargue el reporte para ajustar sus precios.</p>
+      </li>
+    </ol>
+    <p class="nota-revision revelar">
+      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+      <span>Si la página de un competidor falla varias veces seguidas (3 por defecto), el sistema la marca como «Requiere revisión» y avisa, sin detener el resto.</span>
+    </p>
+  </div>
+</section>
+<svg class="curva curva-niebla" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 L1440,0 C1080,48 360,48 0,0 Z"/></svg>
+
+<!-- Roles -->
+<section id="roles" class="seccion pt-4">
+  <div class="container-xl">
+    <div class="text-center mb-5 revelar">
+      <h2 class="mb-3">Roles de acceso</h2>
+      <p class="intro text-secondary">Cada persona ve y hace solo lo que su rol permite. Las cuentas las crea el Administrador.</p>
+    </div>
+    <div class="row g-4 align-items-stretch">
+      <div class="col-md-4 revelar">
+        <article class="rol">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-eye"></i></span>
+          <h3>Lector</h3>
+          <p class="text-secondary mb-0">Pensado para la gerencia de pricing.</p>
+          <ul>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Ver el dashboard, el historial y las alertas</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Descargar reportes Excel y PDF</li>
+          </ul>
+        </article>
+      </div>
+      <div class="col-md-4 revelar">
+        <article class="rol rol-central">
+          <div class="d-flex justify-content-between align-items-start">
+            <span class="icono-circulo" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+            <span class="rol-insignia">Rol principal</span>
+          </div>
+          <h3>Analista</h3>
+          <p class="text-secondary mb-0">Pensado para quien analiza a la competencia.</p>
+          <ul>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Todo lo del Lector</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Gestionar productos y sus URLs de competidores</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Ejecutar una extracción manual</li>
+          </ul>
+        </article>
+      </div>
+      <div class="col-md-4 revelar">
+        <article class="rol">
+          <span class="icono-circulo" aria-hidden="true"><i class="bi bi-gear"></i></span>
+          <h3>Administrador</h3>
+          <p class="text-secondary mb-0">Pensado para el área de TI.</p>
+          <ul>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Todo lo del Analista</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Gestionar competidores y configurar el sistema</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i>Consultar el registro de auditoría</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Seguridad y uso responsable -->
+<svg class="curva curva-niebla" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0,48 C360,0 1080,0 1440,48 Z"/></svg>
+<section id="seguridad" class="seccion seccion-niebla pt-4">
+  <div class="container-xl">
+    <div class="row g-4">
+      <div class="col-lg-6 revelar">
+        <div class="panel-confianza">
+          <h2><i class="bi bi-shield-lock" aria-hidden="true"></i>Seguridad</h2>
+          <ul class="lista-check">
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Conexión cifrada (HTTPS) y contraseñas guardadas solo como hash.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Tras 5 intentos fallidos, el acceso se bloquea por 15 minutos.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>La sesión dura como máximo 8 horas.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Probado con OWASP ZAP y con pruebas automáticas en cada cambio.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-6 revelar">
+        <div class="panel-confianza">
+          <h2><i class="bi bi-globe2" aria-hidden="true"></i>Uso responsable</h2>
+          <ul class="lista-check">
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Solo se consultan páginas públicas de precios.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Se respeta el archivo robots.txt de cada tienda y se deja una pausa entre consultas.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>El sistema se identifica como bot; no se hace pasar por una persona.</span></li>
+            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Nunca accede a zonas privadas o protegidas de otros sitios (Ley 21.459 de delitos informáticos).</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Llamado final -->
+<div class="seccion-niebla"><svg class="curva curva-azul" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0,48 C360,0 1080,0 1440,48 Z"/></svg></div>
+<section class="final">
+  <div class="container-xl text-center">
+    <h2 class="mb-3">¿Ya tiene una cuenta?</h2>
+    <p class="mb-4">Ingrese con el usuario que le entregó el Administrador.</p>
+    <a class="btn btn-light btn-lg px-5" href="{% url 'login' %}">Iniciar sesión</a>
+  </div>
+</section>
+{% endblock %}

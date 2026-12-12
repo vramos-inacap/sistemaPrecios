@@ -25,14 +25,20 @@ sistemaPrecios/
 │   │   ├── extraccion.py    #   recorre todas las URLs sin detenerse si una falla
 │   │   └── reportes.py      #   genera Excel y PDF
 │   ├── templatetags/        # filtros para mostrar $1.299.990 y +15,00 %
-│   └── management/commands/ # comandos propios: ejecutar_extraccion y cargar_demo
+│   ├── management/commands/ # comandos propios: ejecutar_extraccion y cargar_demo
+│   ├── static/css/estilos.css  # estilos propios
+│   ├── static/js/app.js        # JavaScript (confirmaciones, buscador, botón "cargando")
+│   └── tests/               # pruebas de la app (extracción, integración, sistema, vistas, regresión)
 ├── cuentas/                 # login con bloqueo y roles (Administrador, Analista, Lector)
-├── auditoria/               # bitácora de acciones (Ley 21.459)
+│   └── tests/               # pruebas de autenticación, autorización y control de acceso
+├── auditoria/               # bitácora de acciones (Ley 21.459) y cabeceras de seguridad
+│   └── tests/               # pruebas de la auditoría inalterable y de las cabeceras
 ├── tienda_demo/             # tiendas competidoras SIMULADAS para la demostración
-├── templates/               # HTML con Bootstrap
-├── static/css/estilos.css   # estilos propios
-├── static/js/app.js         # JavaScript (confirmaciones, buscador, botón "cargando")
-├── tests/                   # 49 pruebas automatizadas
+├── templates/               # HTML con Bootstrap, una carpeta por app
+│   ├── base.html            #   base de las páginas con sesión (menú superior)
+│   ├── base_auth.html       #   base de las páginas de autenticación (sin menú)
+│   ├── 403.html
+│   ├── cuentas/  precios/  tienda_demo/
 ├── docs/                    # decisiones técnicas y de seguridad
 ├── .github/workflows/ci.yml # pipeline CI/CD (GitHub Actions)
 └── Dockerfile  docker-compose.yml
@@ -94,8 +100,36 @@ sistemaPrecios/
 ```powershell
 python manage.py ejecutar_extraccion            # extrae solo si ya pasó la frecuencia configurada
 python manage.py ejecutar_extraccion --forzar   # extrae ahora
-python manage.py test                           # corre las 49 pruebas
+python manage.py test                           # corre las 106 pruebas
 ```
+
+## Pruebas (Etapa 3)
+
+| Archivo | Tipo | Qué verifica |
+|---|---|---|
+| `precios/tests/test_criterios_aceptacion.py` | Aceptación | Criterios Given-When-Then de la Etapa 1 |
+| `precios/tests/test_extractores.py`, `precios/tests/test_cliente_http.py` | Unitarias | Adaptadores, montos chilenos, SSRF, robots.txt, redirecciones, tamaño máximo |
+| `precios/tests/test_integracion.py` | Integración | Servicios + base de datos + correo + caché compartida + comando del planificador |
+| `precios/tests/test_sistema.py` | Sistema y rendimiento | Flujo completo con los 3 roles por HTTP; dashboard con 800 URLs bajo 2 s |
+| `precios/tests/test_vistas.py` | Vistas | Dashboard, reportes y formularios |
+| `precios/tests/test_seguridad.py` | Seguridad | Inyección (A03), listas blancas, sanitización de Excel |
+| `precios/tests/test_defectos.py` | Regresión | Que los defectos corregidos en la Etapa 3 no vuelvan a aparecer |
+| `cuentas/tests/test_seguridad.py`, `cuentas/tests/test_autenticacion_autorizacion.py` | Seguridad | Matriz de 16 rutas × 4 perfiles, escalación de privilegios, bloqueo de login, contraseñas |
+| `auditoria/tests/test_auditoria.py` | Seguridad | Auditoría inalterable y cabeceras de seguridad |
+
+Los datos de prueba compartidos están en `precios/tests/utilidades.py`.
+
+Cobertura (meta ≥ 80 %):
+
+```powershell
+pip install coverage
+coverage run --branch manage.py test
+coverage report
+```
+
+Escaneo de seguridad con OWASP ZAP (solo contra tu propia copia local, nunca contra sitios de terceros):
+ZAP → *Automated Scan* → `http://127.0.0.1:8000` → *Attack* → *Report → Generate Report*.
+El pipeline también corre un escaneo ZAP automático contra el contenedor en cada ejecución.
 
 ## Archivo .env
 
@@ -110,9 +144,14 @@ python manage.py test                           # corre las 49 pruebas
 
 `.github/workflows/ci.yml` corre automáticamente en GitHub en cada push o pull request:
 1. **calidad**: revisa el estilo del código y busca problemas de seguridad (ruff, bandit, pip-audit).
-2. **pruebas**: ejecuta los 49 tests contra un MySQL real.
-3. **imagen**: construye la imagen Docker.
-4. **despliegue** (opcional): publica en Google Cloud Run.
+2. **pruebas**: ejecuta las 106 pruebas contra un MySQL real y exige cobertura ≥ 80 %.
+3. **entrega**: construye la imagen Docker, la arranca, comprueba que responde (prueba de humo) y
+   le pasa un escaneo OWASP ZAP (*baseline*), cuyo reporte queda descargable en la ejecución.
+   En la rama `main` la publica en GitHub Container Registry (`ghcr.io`) con las etiquetas `latest`
+   y el código del commit. Cualquiera puede ejecutarla con `docker pull`.
+
+El despliegue en Google Cloud (Cloud Run + Cloud SQL) está diseñado en el informe, pero no se activa
+porque requiere facturación con tarjeta de crédito.
 
 ## Nota ética
 

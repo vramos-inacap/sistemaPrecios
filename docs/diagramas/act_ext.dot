@@ -1,0 +1,41 @@
+digraph A {
+  graph [fontname="Arial", pad=0.25, bgcolor=white, nodesep=0.35, ranksep=0.38];
+  node [fontname="Arial", fontsize=14, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1f7ab8", fontcolor="#1f2a37", margin="0.14,0.07", penwidth=1.2];
+  edge [fontname="Arial", fontsize=12.5, color="#5f6b7a", fontcolor="#33415c", penwidth=1.3, arrowsize=0.8];
+  ini [shape=circle, label="", width=0.25, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  fin1 [shape=doublecircle, label="", width=0.18, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  fin2 [shape=doublecircle, label="", width=0.18, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  node [shape=diamond, style=filled, fillcolor="#fff4d6", color="#b07d00", fontsize=12.5, margin="0.02,0.02"];
+  dl [label="¿Hay otra extracción\nen curso?"];
+  d0 [label="¿Corresponde según\nfrecuencia o es manual?"];
+  d1 [label="¿Destino público y\npermitido por robots.txt?"];
+  d2 [label="¿HTTP 200 y\nprecio reconocible?"];
+  d3 [label="¿Brecha > umbral y\nprecio distinto?"];
+  d4 [label="¿N errores\nseguidos?"];
+  d5 [label="¿Quedan URLs?"];
+  node [shape=box, style="rounded,filled", fontsize=14, margin="0.14,0.07", fillcolor="#e8f0fe", color="#1f7ab8"];
+  a0 [label="Registrar inicio de la ejecución"];
+  a1 [label="Tomar la siguiente URL activa"];
+  a2 [label="Pausa de cortesía (desde la 2.ª URL)"];
+  a3 [label="Descargar la página\n(timeout · sin redirecciones · máx. 2 MB)"];
+  ok1 [label="Guardar captura EXITOSA\nprecio + envío + brecha %", fillcolor="#e3f4e8", color="#2e8b57"];
+  ok2 [label="Crear alerta BRECHA y notificar\n(correo + auditoría)", fillcolor="#e3f4e8", color="#2e8b57"];
+  e1 [label="Guardar captura ERROR\ncon el motivo · errores + 1", fillcolor="#fde8e8", color="#c0392b"];
+  e2 [label="Marcar «Requiere revisión»\ny crear alerta URL_ROTA", fillcolor="#fde8e8", color="#c0392b"];
+  z [label="Cerrar la ejecución (siempre, aunque falle)\ny limpiar la caché compartida"];
+  ini -> dl; dl -> fin1 [label=" sí"]; dl -> d0 [label=" no"];
+  d0 -> fin1 [label=" no"]; d0 -> a0 [label=" sí"];
+  a0 -> a1 -> a2 -> d1;
+  d1 -> a3 [label=" sí"]; d1 -> e1 [label=" no"];
+  a3 -> d2; d2 -> ok1 [label=" sí"]; d2 -> e1 [label=" no"];
+  ok1 -> d3; d3 -> ok2 [label=" sí"]; d3 -> d5 [label=" no"];
+  ok2 -> d5;
+  e1 -> d4; d4 -> e2 [label=" sí"]; d4 -> d5 [label=" no"];
+  e2 -> d5;
+  d5 -> a1 [label=" sí", constraint=false];
+  d5 -> z [label=" no"]; z -> fin2;
+  {rank=same; dl; fin1;}
+  {rank=same; ok1; e1;}
+  {rank=same; d3; d4;}
+  {rank=same; ok2; e2;}
+}

@@ -1,0 +1,70 @@
+classDiagram
+  direction TB
+  class ServicioExtraccion {
+    -fabrica: ScraperFactory
+    -comparador: ServicioComparacionPrecios
+    +hay_ejecucion_en_curso()$ bool
+    +corresponde_ejecutar() bool
+    +ejecutar(origen, usuario, ejecucion) EjecucionExtraccion
+    -_procesar_exitoso(mapeo) PrecioCompetidor
+    -_procesar_error(mapeo, motivo)
+  }
+  class ScraperFactory {
+    «Factory»
+    -registro: tipo → clase
+    +registrar(tipo, clase)
+    +crear(competidor) IExtractorPrecios
+  }
+  class IExtractorPrecios {
+    «interface · Adapter»
+    +extraer(url) ResultadoExtraccion
+    +interpretar(html)* ResultadoExtraccion
+  }
+  class ExtractorGenerico {
+    +interpretar(html) selectores CSS
+  }
+  class ExtractorJsonLd {
+    +interpretar(html) schema.org Offer
+  }
+  class ClienteHTTP {
+    +timeout: int
+    +respetar_robots: bool
+    +obtener_html(url) String
+    -_permitido_por_robots(url) bool
+  }
+  class ServicioComparacionPrecios {
+    «Subject · Observer»
+    -observadores: lista
+    +suscribir(obs)
+    +notificar(alerta)
+    +evaluar_captura(captura) Alerta
+    +alertar_url_rota(mapeo, motivo)
+    +datos_dashboard() caché compartida 5 min
+  }
+  class IObservadorPrecios {
+    «interface · Observer»
+    +actualizar(alerta)*
+  }
+  class NotificadorEmail {
+    +actualizar(alerta) envía correo
+  }
+  class NotificadorRegistro {
+    +actualizar(alerta) registro de auditoría
+  }
+  class GestorConfiguracion {
+    «Singleton»
+    +obtener() ConfiguracionSistema
+    +guardar(config)
+    +refrescar()
+  }
+  ServicioExtraccion --> ScraperFactory : usa
+  ServicioExtraccion --> ServicioComparacionPrecios : evalúa capturas
+  ServicioExtraccion ..> GestorConfiguracion : lee
+  ScraperFactory ..> IExtractorPrecios : crea
+  IExtractorPrecios <|.. ExtractorGenerico
+  IExtractorPrecios <|.. ExtractorJsonLd
+  IExtractorPrecios --> ClienteHTTP : descarga con
+  ServicioComparacionPrecios o-- IObservadorPrecios : notifica
+  IObservadorPrecios <|.. NotificadorEmail
+  IObservadorPrecios <|.. NotificadorRegistro
+  ServicioComparacionPrecios ..> GestorConfiguracion : umbral

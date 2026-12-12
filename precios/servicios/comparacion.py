@@ -4,7 +4,7 @@ Es el "sujeto" del patrón Observer.
 """
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Prefetch
+from django.db.models import OuterRef, Prefetch, Subquery
 
 from precios.models import Alerta, PrecioCompetidor, Producto, ProductoCompetidor
 
@@ -95,18 +95,29 @@ class ServicioComparacionPrecios:
         return datos
 
     def _calcular_dashboard(self):
-        mapeos = ProductoCompetidor.objects.filter(activo=True).select_related("competidor")
-        productos = Producto.objects.filter(activo=True).prefetch_related(Prefetch("mapeos", queryset=mapeos))
+        # Defecto D-05 (N+1): antes se hacía una consulta por cada URL para buscar su
+        # última captura (808 consultas con 800 URLs). Ahora la última captura exitosa
+        # de cada URL se obtiene con una subconsulta y se cargan todas de una vez:
+        # el número de consultas ya no crece con el catálogo.
+        ultima_exitosa = (
+            PrecioCompetidor.objects.filter(mapeo=OuterRef("pk"), estado=PrecioCompetidor.Estado.EXITOSA)
+            .order_by("-fecha_captura", "-pk")
+            .values("pk")[:1]
+        )
+        mapeos = (
+            ProductoCompetidor.objects.filter(activo=True)
+            .select_related("competidor")
+            .annotate(ultima_id=Subquery(ultima_exitosa))
+        )
+        productos = list(Producto.objects.filter(activo=True).prefetch_related(Prefetch("mapeos", queryset=mapeos)))
+        ids = [m.ultima_id for p in productos for m in p.mapeos.all() if m.ultima_id]
+        capturas = PrecioCompetidor.objects.in_bulk(ids)
         filas = []
         for producto in productos:
             umbral = self.umbral_para(producto)
             competidores = []
             for mapeo in producto.mapeos.all():
-                ultima = (
-                    PrecioCompetidor.objects.filter(mapeo=mapeo, estado=PrecioCompetidor.Estado.EXITOSA)
-                    .order_by("-fecha_captura", "-pk")
-                    .first()
-                )
+                ultima = capturas.get(mapeo.ultima_id)
                 competidores.append(
                     {
                         "mapeo_id": mapeo.pk,

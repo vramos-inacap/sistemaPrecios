@@ -1,11 +1,18 @@
 {% extends "base.html" %}
 {% load formato %}
 {% block contenido %}
-<h1 class="h3 fw-bold mb-3">Alertas</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 fw-bold mb-0 text-gray-800">Alertas</h1>
+</div>
 <div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="titulo-tarjeta"><i class="fa-solid fa-bell me-2" aria-hidden="true"></i>Historial de alertas</h2>
+    <input type="search" class="form-control form-control-sm buscador" placeholder="Buscar en esta página…"
+           data-filtrar="#tabla-alertas" aria-label="Buscar alerta">
+  </div>
   <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead class="table-light"><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Competidor</th><th class="text-end">Brecha</th><th>Mensaje</th><th>Correo</th></tr></thead>
+    <table class="table table-hover align-middle mb-0" id="tabla-alertas">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Competidor</th><th class="text-end">Brecha</th><th>Mensaje</th><th>Correo</th></tr></thead>
       <tbody>
       {% for a in pagina %}
         <tr>
@@ -15,7 +22,7 @@
           <td>{{ a.mapeo.competidor }}</td>
           <td class="text-end">{{ a.brecha_pct|pct }}</td>
           <td class="small">{{ a.mensaje }}</td>
-          <td>{% if a.enviada %}<span class="badge text-bg-success">Enviado</span>{% else %}<span class="badge text-bg-secondary">No enviado</span>{% endif %}</td>
+          <td>{% if a.enviada %}<span class="badge text-bg-success"><i class="fa-solid fa-envelope-circle-check me-1" aria-hidden="true"></i>Enviado</span>{% else %}<span class="badge text-bg-secondary">No enviado</span>{% endif %}</td>
         </tr>
       {% empty %}
         <tr><td colspan="7" class="text-secondary">Sin alertas.</td></tr>

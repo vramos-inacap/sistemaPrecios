@@ -3,7 +3,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views.inicio, name="inicio"),  # página de inicio pública (sin sesión)
+    path("panel/", views.dashboard, name="dashboard"),
     path("productos/nuevo/", views.producto_form, name="producto_nuevo"),
     path("productos/<int:pk>/", views.producto_detalle, name="producto_detalle"),
     path("productos/<int:pk>/editar/", views.producto_form, name="producto_editar"),

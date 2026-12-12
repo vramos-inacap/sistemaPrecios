@@ -1,0 +1,33 @@
+digraph M {
+  graph [fontname="Arial", pad=0.25, bgcolor=white, nodesep=0.35, ranksep=0.38];
+  node [fontname="Arial", fontsize=14, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1f7ab8", fontcolor="#1f2a37", margin="0.14,0.07", penwidth=1.2];
+  edge [fontname="Arial", fontsize=12.5, color="#5f6b7a", fontcolor="#33415c", penwidth=1.3, arrowsize=0.8];
+  ini [shape=circle, label="", width=0.25, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  fin [shape=doublecircle, label="", width=0.18, style=filled, fillcolor="#1f2a37", color="#1f2a37"];
+  node [shape=diamond, style=filled, fillcolor="#fff4d6", color="#b07d00", fontsize=12.5, margin="0.02,0.02"];
+  s [label="¿Sesión\niniciada?"];
+  p [label="¿Rol con permiso\ngestionar_productos?"];
+  v1 [label="¿URL http/https\nsin credenciales?"];
+  v2 [label="¿Pertenece al dominio\ndel competidor?"];
+  v3 [label="¿Ya tiene URL de\nese competidor?"];
+  node [shape=box, style="rounded,filled", fontsize=14, margin="0.14,0.07", fillcolor="#e8f0fe", color="#1f7ab8"];
+  lg [label="Redirigir al login", fillcolor="#fde8e8", color="#c0392b"];
+  x [label="403 y registrar\nACCESO_DENEGADO", fillcolor="#fde8e8", color="#c0392b"];
+  f [label="Mostrar formulario\n(competidor + URL)"];
+  e [label="Analista ingresa los datos\ny envía (con token CSRF)"];
+  r [label="Mostrar el error\nen el formulario", fillcolor="#fde8e8", color="#c0392b"];
+  g [label="Guardar la URL en estado PENDIENTE\n(si cambió la URL, errores = 0)", fillcolor="#e3f4e8", color="#2e8b57"];
+  a [label="Registrar CREAR / MODIFICAR\nen auditoría"];
+  ini -> s; s -> lg [label=" no"]; s -> p [label=" sí"];
+  p -> x [label=" no"]; p -> f [label=" sí"];
+  f -> e -> v1;
+  v1 -> v2 [label=" sí"]; v1 -> r [label=" no"];
+  v2 -> v3 [label=" sí"]; v2 -> r [label=" no"];
+  v3 -> g [label=" no"]; v3 -> r [label=" sí"];
+  r -> f [constraint=false];
+  g -> a -> fin;
+  lg -> fin; x -> fin;
+  {rank=same; s; lg;}
+  {rank=same; p; x;}
+  {rank=same; v2; r;}
+}

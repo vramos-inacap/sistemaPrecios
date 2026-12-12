@@ -1,0 +1,21 @@
+# Nada de secretos, datos locales ni archivos de desarrollo dentro de la imagen
+.env
+.env.*
+!.env.example
+.git
+.github
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+db.sqlite3
+logs/
+staticfiles/
+.coverage
+htmlcov/
+*.txt.bak
+*.zip
+*.docx
+*.xlsx
+*.pdf

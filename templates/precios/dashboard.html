@@ -1,76 +1,106 @@
 {% extends "base.html" %}
-{% load formato %}
+{% load formato l10n static %}
+{% block titulo %}Dashboard · Sistema Inteligente de Precios{% endblock %}
 {% block contenido %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+<!-- Encabezado de la página con las acciones permitidas para el rol -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Dashboard comparativo</h1>
-    <p class="text-secondary mb-0">Brecha = cuánto más barato está el competidor que nosotros (precio + envío). Umbral general: {{ config.umbral_alerta_pct|pct }}</p>
+    <h1 class="h3 mb-1 text-gray-800 fw-bold">Dashboard comparativo</h1>
+    <p class="mb-0 small">Brecha = cuánto más barato está el competidor que nosotros (precio + envío). Umbral general: {{ config.umbral_alerta_pct|pct }}</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
     {% if permisos.ejecutar_extraccion %}
     <form method="post" action="{% url 'ejecutar_extraccion' %}" class="m-0" data-cargando="Extrayendo precios…">
       {% csrf_token %}
-      <button class="btn btn-primary">Ejecutar extracción ahora</button>
+      <button class="btn btn-primary btn-sm shadow-sm"><i class="fa-solid fa-rotate text-white-50" aria-hidden="true"></i>Ejecutar extracción ahora</button>
     </form>
     {% endif %}
     {% if permisos.exportar_reportes %}
-    <a class="btn btn-outline-success" href="{% url 'exportar_excel' %}">Excel</a>
-    <a class="btn btn-outline-danger" href="{% url 'exportar_pdf' %}">PDF</a>
+    <a class="btn btn-success btn-sm shadow-sm" href="{% url 'exportar_excel' %}"><i class="fa-solid fa-file-excel text-white-50" aria-hidden="true"></i>Excel</a>
+    <a class="btn btn-danger btn-sm shadow-sm" href="{% url 'exportar_pdf' %}"><i class="fa-solid fa-file-pdf text-white-50" aria-hidden="true"></i>PDF</a>
     {% endif %}
     {% if permisos.gestionar_productos %}
-    <a class="btn btn-outline-secondary" href="{% url 'producto_nuevo' %}">+ Producto</a>
+    <a class="btn btn-light btn-sm shadow-sm" href="{% url 'producto_nuevo' %}"><i class="fa-solid fa-plus" aria-hidden="true"></i>Producto</a>
     {% endif %}
   </div>
 </div>
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3">
-    <div class="card kpi h-100"><div class="card-body">
-      <div class="fs-2 fw-bold">{{ datos.total_productos }}</div>
-      <div class="text-secondary small">productos monitoreados</div>
+<!-- Tarjetas de indicadores (KPI) -->
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-left-primary h-100 py-2"><div class="card-body">
+      <div class="row g-0 align-items-center">
+        <div class="col me-2">
+          <div class="kpi-etiqueta text-primary">Productos monitoreados</div>
+          <div class="kpi-valor">{{ datos.total_productos }}</div>
+        </div>
+        <div class="col-auto"><i class="fa-solid fa-boxes-stacked kpi-icono" aria-hidden="true"></i></div>
+      </div>
     </div></div>
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="card kpi h-100 {% if datos.en_riesgo %}kpi-rojo{% endif %}"><div class="card-body">
-      <div class="fs-2 fw-bold {% if datos.en_riesgo %}text-danger{% endif %}">{{ datos.en_riesgo }}</div>
-      <div class="text-secondary small">con competidor bajo el umbral</div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-left-danger h-100 py-2"><div class="card-body">
+      <div class="row g-0 align-items-center">
+        <div class="col me-2">
+          <div class="kpi-etiqueta text-danger">Con competidor bajo el umbral</div>
+          <div class="kpi-valor {% if datos.en_riesgo %}text-danger{% endif %}">{{ datos.en_riesgo }}</div>
+        </div>
+        <div class="col-auto"><i class="fa-solid fa-arrow-trend-down kpi-icono" aria-hidden="true"></i></div>
+      </div>
     </div></div>
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="card kpi h-100 {% if datos.urls_con_problema %}kpi-amarillo{% endif %}"><div class="card-body">
-      <div class="fs-2 fw-bold">{{ datos.urls_con_problema }}</div>
-      <div class="text-secondary small">URLs que requieren revisión</div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-left-warning h-100 py-2"><div class="card-body">
+      <div class="row g-0 align-items-center">
+        <div class="col me-2">
+          <div class="kpi-etiqueta text-warning">URLs que requieren revisión</div>
+          <div class="kpi-valor">{{ datos.urls_con_problema }}</div>
+        </div>
+        <div class="col-auto"><i class="fa-solid fa-link-slash kpi-icono" aria-hidden="true"></i></div>
+      </div>
     </div></div>
   </div>
-  <div class="col-6 col-lg-3">
-    <div class="card kpi h-100"><div class="card-body">
-      <div class="fs-4 fw-bold">{% if ultima_ejecucion %}{{ ultima_ejecucion.inicio|date:"d-m H:i" }}{% else %}—{% endif %}</div>
-      <div class="text-secondary small">última extracción · cada {{ config.frecuencia_horas }} h</div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-left-info h-100 py-2"><div class="card-body">
+      <div class="row g-0 align-items-center">
+        <div class="col me-2">
+          <div class="kpi-etiqueta text-info">Última extracción · cada {{ config.frecuencia_horas }} h</div>
+          <div class="kpi-valor">{% if ultima_ejecucion %}{{ ultima_ejecucion.inicio|date:"d-m H:i" }}{% if not ultima_ejecucion.fin %} <span class="badge text-bg-warning fs-6 align-middle">en curso</span>{% endif %}{% else %}—{% endif %}</div>
+        </div>
+        <div class="col-auto"><i class="fa-regular fa-clock kpi-icono" aria-hidden="true"></i></div>
+      </div>
     </div></div>
   </div>
 </div>
 
-<div class="row g-3">
-  <div class="col-lg-9">
-    <div class="card">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">Productos</span>
+<div class="row g-3 g-xl-4">
+  <!-- Tabla de productos -->
+  <div class="col-xl-9">
+    <div class="card mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="titulo-tarjeta">Productos</h2>
         <input type="search" class="form-control form-control-sm buscador" placeholder="Buscar producto…"
                data-filtrar="#tabla-productos" aria-label="Buscar producto">
       </div>
       <div class="table-responsive">
-        <table class="table align-middle mb-0 tabla-ancha" id="tabla-productos">
-          <thead class="table-light">
-            <tr><th>Producto</th><th class="text-end">Precio propio</th><th>Competidores (precio + envío = total)</th><th class="text-end">Mayor brecha</th></tr>
+        <table class="table table-hover align-middle tabla-ancha" id="tabla-productos">
+          <thead>
+            <tr>
+              <th scope="col" data-ordenar="texto">Producto</th>
+              <th scope="col" class="text-end" data-ordenar="numero">Precio propio</th>
+              <th scope="col">Competidores (precio + envío = total)</th>
+              <th scope="col" class="text-end" data-ordenar="numero">Mayor brecha</th>
+            </tr>
           </thead>
           <tbody>
           {% for f in datos.filas %}
-            <tr class="{% if f.en_riesgo %}fila-riesgo{% endif %}">
+            <tr class="{% if f.en_riesgo %}fila-riesgo{% endif %}"
+                {% if f.mejor_competidor %}data-nombre="{{ f.nombre }}" data-brecha="{{ f.mejor_competidor.brecha_pct|unlocalize }}" data-riesgo="{% if f.en_riesgo %}1{% else %}0{% endif %}"{% endif %}>
               <td>
                 <a href="{% url 'producto_detalle' f.producto_id %}" class="fw-semibold">{{ f.nombre }}</a>
                 <div class="small text-secondary">{{ f.sku }} · umbral {{ f.umbral|pct }}</div>
               </td>
-              <td class="text-end text-nowrap">{{ f.precio_propio|clp }}</td>
+              <td class="text-end text-nowrap" data-valor="{{ f.precio_propio|unlocalize }}">{{ f.precio_propio|clp }}</td>
               <td>
                 <ul class="list-unstyled small mb-0">
                 {% for c in f.competidores %}
@@ -81,7 +111,7 @@
                       <span class="badge {% if c.supera_umbral %}text-bg-danger{% elif c.brecha_pct > 0 %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ c.brecha_pct|pct }}</span>
                     {% else %}
                       <span class="text-secondary">sin datos</span>
-                      {% if c.estado_url == "REVISION" %}<span class="badge text-bg-secondary">URL en revisión</span>{% else %}<span></span>{% endif %}
+                      {% if c.estado_url == "REVISION" %}<span class="badge text-bg-secondary"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>URL en revisión</span>{% else %}<span></span>{% endif %}
                     {% endif %}
                   </li>
                 {% empty %}
@@ -89,7 +119,7 @@
                 {% endfor %}
                 </ul>
               </td>
-              <td class="text-end">
+              <td class="text-end" data-valor="{% if f.mejor_competidor %}{{ f.mejor_competidor.brecha_pct|unlocalize }}{% endif %}">
                 {% if f.mejor_competidor %}
                   <span class="badge fs-6 {% if f.en_riesgo %}text-bg-danger{% elif f.mejor_competidor.brecha_pct > 0 %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ f.mejor_competidor.brecha_pct|pct }}</span>
                   <div class="small text-secondary">{{ f.mejor_competidor.competidor }}</div>
@@ -97,30 +127,50 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="4" class="text-secondary">Aún no hay productos.
+            <tr><td colspan="4" class="text-secondary py-4 text-center">Aún no hay productos.
               {% if permisos.gestionar_productos %}<a href="{% url 'producto_nuevo' %}">Crear el primero</a>.{% endif %}</td></tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
+
+    <!-- Gráfico: se muestra solo si hay productos con datos (lo dibuja js/panel.js) -->
+    <div class="card mb-4" data-grafico hidden>
+      <div class="card-header"><h2 class="titulo-tarjeta">Mayor brecha por producto</h2></div>
+      <div class="card-body">
+        <div class="contenedor-grafico"><canvas id="grafico-brechas" role="img" aria-label="Gráfico de barras con la mayor brecha de cada producto. Los mismos datos están en la tabla Productos."></canvas></div>
+        <p class="small mb-0 mt-2">
+          <span class="badge text-bg-danger">Rojo</span> supera el umbral ·
+          <span class="badge text-bg-warning">Amarillo</span> competidor más barato ·
+          <span class="badge text-bg-success">Verde</span> sin riesgo
+        </p>
+      </div>
+    </div>
   </div>
 
-  <div class="col-lg-3">
-    <div class="card">
-      <div class="card-header bg-white fw-semibold">Últimas alertas</div>
-      <ul class="list-group list-group-flush">
+  <!-- Últimas alertas -->
+  <div class="col-xl-3">
+    <div class="card mb-4">
+      <div class="card-header"><h2 class="titulo-tarjeta">Últimas alertas</h2></div>
+      <ul class="lista-alertas">
       {% for a in alertas %}
-        <li class="list-group-item alerta-{{ a.tipo|lower }}">
-          <div class="small text-secondary">{{ a.fecha|date:"d-m-Y H:i" }} · {{ a.get_tipo_display }}</div>
-          <div class="small">{{ a.mensaje }}</div>
+        <li>
+          <span class="icono-alerta {{ a.tipo|lower }}" aria-hidden="true">
+            {% if a.tipo == "BRECHA" %}<i class="fa-solid fa-arrow-trend-down"></i>{% else %}<i class="fa-solid fa-link-slash"></i>{% endif %}
+          </span>
+          <div>
+            <div class="fecha">{{ a.fecha|date:"d-m-Y H:i" }} · {{ a.get_tipo_display }}</div>
+            <div class="detalle">{{ a.mensaje }}</div>
+          </div>
         </li>
       {% empty %}
-        <li class="list-group-item text-secondary">Sin alertas.</li>
+        <li class="text-secondary">Sin alertas.</li>
       {% endfor %}
       </ul>
-      <div class="card-footer bg-white"><a href="{% url 'alertas' %}" class="small">Ver todas →</a></div>
+      <div class="card-footer text-center"><a href="{% url 'alertas' %}" class="small fw-bold">Ver todas las alertas</a></div>
     </div>
   </div>
 </div>
 {% endblock %}
+{% block scripts_extra %}<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>{% endblock %}

@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static panel %}<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -7,61 +7,127 @@
   <!-- Bootstrap 5 desde el CDN. "integrity" verifica que el archivo no fue alterado. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <!-- Fuente Nunito e íconos Font Awesome Free alojados en el propio sistema (licencias OFL / MIT / CC BY 4.0). -->
+  <link rel="stylesheet" href="{% static 'vendor/fuentes/fuentes.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/fontawesome.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/solid.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/regular.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}">
 </head>
-<body class="bg-body-tertiary">
+<body class="panel" id="page-top">
 
-{% if user.is_authenticated %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-  <div class="container-xl">
-    <a class="navbar-brand fw-semibold" href="{% url 'dashboard' %}">
-      <span class="punto-verde"></span> Sistema Inteligente de Precios
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
-            aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="menu">
-      {% with url=request.resolver_match.url_name %}
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link {% if url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a></li>
-        <li class="nav-item"><a class="nav-link {% if url == 'alertas' %}active{% endif %}" href="{% url 'alertas' %}">Alertas</a></li>
-        {% if permisos.gestionar_competidores %}
-        <li class="nav-item"><a class="nav-link {% if url == 'competidores' %}active{% endif %}" href="{% url 'competidores' %}">Competidores</a></li>
-        {% endif %}
-        {% if permisos.configurar_sistema %}
-        <li class="nav-item"><a class="nav-link {% if url == 'configuracion' %}active{% endif %}" href="{% url 'configuracion' %}">Configuración</a></li>
-        {% endif %}
-        {% if permisos.ver_auditoria %}
-        <li class="nav-item"><a class="nav-link {% if url == 'auditoria' %}active{% endif %}" href="{% url 'auditoria' %}">Auditoría</a></li>
-        {% endif %}
-      </ul>
-      {% endwith %}
-      <div class="d-flex align-items-center gap-2 text-white small">
-        <span>{{ user.get_username }}</span>
-        <span class="badge rounded-pill text-bg-light">{{ rol_actual|default:"sin rol" }}</span>
-        <form method="post" action="{% url 'logout' %}" class="m-0">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-outline-light ms-2">Salir</button>
-        </form>
-      </div>
+<a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light" href="#contenido-principal">Saltar al contenido</a>
+
+<div id="wrapper">
+
+  {% if user.is_authenticated %}
+  {% with url=request.resolver_match.url_name %}
+  <!-- Menú lateral: cada ítem se muestra solo si el rol tiene el permiso (cuentas/roles.py) -->
+  <ul class="sidebar" id="accordionSidebar" aria-label="Menú principal">
+    <li>
+      <a class="sidebar-brand" href="{% url 'dashboard' %}">
+        <span class="sidebar-brand-icon" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
+        <span class="sidebar-brand-text">Sistema Inteligente de Precios</span>
+      </a>
+    </li>
+    <li><hr class="sidebar-divider my-0"></li>
+
+    <li class="nav-item {% if url == 'dashboard' or url == 'producto_detalle' or url == 'producto_nuevo' or url == 'producto_editar' or url == 'mapeo_nuevo' or url == 'mapeo_editar' %}active{% endif %}">
+      <a class="nav-link" href="{% url 'dashboard' %}" {% if url == 'dashboard' %}aria-current="page"{% endif %}>
+        <i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span class="texto-menu">Dashboard</span><span class="texto-corto">Dashboard</span>
+      </a>
+    </li>
+
+    <li><hr class="sidebar-divider"></li>
+    <li class="sidebar-heading">Monitoreo</li>
+    <li class="nav-item {% if url == 'alertas' %}active{% endif %}">
+      {% alertas_nuevas as nuevas %}
+      <a class="nav-link" href="{% url 'alertas' %}" {% if url == 'alertas' %}aria-current="page"{% endif %}>
+        <i class="fa-solid fa-bell" aria-hidden="true"></i><span class="texto-menu">Alertas</span><span class="texto-corto">Alertas</span>
+        {% if nuevas %}<span class="contador" title="Alertas de las últimas 24 horas">{{ nuevas }}<span class="visually-hidden"> nuevas en las últimas 24 horas</span></span>{% endif %}
+      </a>
+    </li>
+
+    {% if permisos.gestionar_competidores or permisos.configurar_sistema or permisos.ver_auditoria %}
+    <li><hr class="sidebar-divider"></li>
+    <li class="sidebar-heading">Administración</li>
+    {% endif %}
+    {% if permisos.gestionar_competidores %}
+    <li class="nav-item {% if url == 'competidores' or url == 'competidor_nuevo' or url == 'competidor_editar' %}active{% endif %}">
+      <a class="nav-link" href="{% url 'competidores' %}" {% if url == 'competidores' %}aria-current="page"{% endif %}>
+        <i class="fa-solid fa-store" aria-hidden="true"></i><span class="texto-menu">Competidores</span><span class="texto-corto">Competid.</span>
+      </a>
+    </li>
+    {% endif %}
+    {% if permisos.configurar_sistema %}
+    <li class="nav-item {% if url == 'configuracion' %}active{% endif %}">
+      <a class="nav-link" href="{% url 'configuracion' %}" {% if url == 'configuracion' %}aria-current="page"{% endif %}>
+        <i class="fa-solid fa-gear" aria-hidden="true"></i><span class="texto-menu">Configuración</span><span class="texto-corto">Config.</span>
+      </a>
+    </li>
+    {% endif %}
+    {% if permisos.ver_auditoria %}
+    <li class="nav-item {% if url == 'auditoria' %}active{% endif %}">
+      <a class="nav-link" href="{% url 'auditoria' %}" {% if url == 'auditoria' %}aria-current="page"{% endif %}>
+        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span class="texto-menu">Auditoría</span><span class="texto-corto">Auditoría</span>
+      </a>
+    </li>
+    {% endif %}
+
+    <li><hr class="sidebar-divider d-none d-md-block"></li>
+    <li class="text-center d-none d-md-block">
+      <button class="sidebar-toggle-boton" type="button" data-alternar-menu aria-controls="accordionSidebar" aria-expanded="true" aria-label="Contraer o expandir el menú">
+        <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+      </button>
+    </li>
+  </ul>
+  {% endwith %}
+  {% endif %}
+
+  <div id="content-wrapper">
+    <div id="content">
+
+      {% if user.is_authenticated %}
+      <!-- Barra superior -->
+      <nav class="navbar topbar mb-4 px-3">
+        <button class="boton-menu d-md-none rounded-circle me-2" type="button" data-alternar-menu aria-controls="accordionSidebar" aria-expanded="true" aria-label="Mostrar u ocultar el menú">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <div class="ms-auto d-flex align-items-center">
+          <span class="usuario d-none d-sm-inline me-2">{{ user.get_username }}</span>
+          <span class="avatar me-2" aria-hidden="true">{{ user.get_username|iniciales }}</span>
+          <span class="badge rounded-pill badge-rol"><i class="fa-solid fa-user-shield me-1" aria-hidden="true"></i>{{ rol_actual|default:"sin rol" }}</span>
+          <div class="topbar-divisor d-none d-sm-block"></div>
+          <form method="post" action="{% url 'logout' %}" class="m-0 ms-2 ms-sm-0 flex-shrink-0">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Salir</button>
+          </form>
+        </div>
+      </nav>
+      {% endif %}
+
+      <main class="container-fluid px-3 px-lg-4 pb-4" id="contenido-principal">
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags }} alert-dismissible fade show" role="alert">
+            {{ m }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
+        {% block contenido %}{% endblock %}
+      </main>
     </div>
+
+    <footer class="pie-panel">
+      <div class="container-fluid text-center">Proyecto académico · INACAP · 2026</div>
+    </footer>
   </div>
-</nav>
-{% endif %}
-
-<main class="container-xl py-4">
-  {% for m in messages %}
-    <div class="alert alert-{{ m.tags }} alert-dismissible fade show" role="alert">
-      {{ m }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-    </div>
-  {% endfor %}
-  {% block contenido %}{% endblock %}
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+{% block scripts_extra %}{% endblock %}
 <script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/panel.js' %}"></script>
 </body>
 </html>

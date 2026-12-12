@@ -1,6 +1,8 @@
 from django import forms
+from django.core.exceptions import ValidationError
 
 from .models import Competidor, ConfiguracionSistema, Producto, ProductoCompetidor
+from .validadores import validar_url_competidor
 
 
 class FormularioBase(forms.ModelForm):
@@ -49,6 +51,14 @@ class MapeoForm(FormularioBase):
                 repetido = repetido.exclude(pk=self.instance.pk)
             if repetido.exists():
                 self.add_error("competidor", "Este producto ya tiene una URL para ese competidor.")
+                # Defecto D-04: al quitar el competidor de los datos limpios, Django ya no
+                # valida el dominio de la URL en el modelo, y ese segundo error quedaba oculto.
+                url = datos.get("url")
+                if url:
+                    try:
+                        validar_url_competidor(url, competidor.dominio)
+                    except ValidationError as exc:
+                        self.add_error(None, exc)
         return datos
 
 

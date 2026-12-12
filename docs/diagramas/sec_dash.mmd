@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant M as LoginRequired<br/>Middleware
+  participant V as vista dashboard<br/>@requiere_permiso
+  participant C as ServicioComparacion<br/>Precios
+  participant K as Caché
+  participant O as ORM de Django
+  participant T as Plantilla dashboard.html
+
+  U->>M: GET /panel/
+  alt sin sesión
+    M-->>U: 302 a /cuentas/login/
+  else con sesión
+    M->>V: request
+    alt rol sin permiso "ver_dashboard"
+      V-->>U: 403 y RegistroAuditoria ACCESO_DENEGADO
+    else permitido
+      V->>C: datos_dashboard()
+      C->>K: get("dashboard")
+      alt en caché (menos de 5 min)
+        K-->>C: datos
+      else no está
+        C->>O: productos, mapeos y última captura exitosa
+        O-->>C: registros
+        C->>C: brecha %, mejor precio, supera umbral
+        C->>K: set(datos, 300 s)
+      end
+      C-->>V: filas del dashboard
+      V->>T: render(datos, alertas, última ejecución)
+      T-->>U: 200 HTML
+    end
+  end

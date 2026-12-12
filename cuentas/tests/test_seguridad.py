@@ -1,17 +1,12 @@
-"""Pruebas de seguridad: OWASP A01 (acceso), A02 (cripto/cabeceras), A03 (inyección)
-y trazabilidad exigida por la Ley 21.459."""
+"""Pruebas de seguridad de cuentas: OWASP A01 (control de acceso), A07 (fuerza bruta)
+y A02 (contraseñas con hash)."""
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from auditoria.models import RegistroAuditoria
 from cuentas.roles import PERMISOS, puede
-from precios.models import ProductoCompetidor
-from precios.servicios.reportes import _sanitizar_celda
-from precios.validadores import validar_selector_css, validar_url_competidor
-
-from .utilidades import CLAVE, configurar, crear_escenario, crear_usuarios
+from precios.tests.utilidades import CLAVE, configurar, crear_usuarios
 
 
 class A01ControlDeAccesoTests(TestCase):
@@ -87,74 +82,3 @@ class A02CriptografiaYCabecerasTests(TestCase):
         u = crear_usuarios()["admin"]
         self.assertNotIn(CLAVE, u.password)
         self.assertTrue(u.check_password(CLAVE))
-
-    def test_cabeceras_de_seguridad(self):
-        r = self.client.get(reverse("login"))
-        self.assertIn("default-src 'self'", r["Content-Security-Policy"])
-        self.assertEqual(r["X-Frame-Options"], "DENY")
-        self.assertEqual(r["X-Content-Type-Options"], "nosniff")
-
-
-class A03InyeccionTests(TestCase):
-    def test_url_de_competidor_lista_blanca(self):
-        validar_url_competidor("https://www.alfa.cl/tv", "alfa.cl")  # válida
-        for url in [
-            "javascript:alert(1)",
-            "file:///etc/passwd",
-            "https://alfa.cl.atacante.com/tv",
-            "https://usuario:clave@alfa.cl/tv",
-            "https://otro.cl/tv",
-        ]:
-            with self.assertRaises(ValidationError, msg=url):
-                validar_url_competidor(url, "alfa.cl")
-
-    def test_selector_css_lista_blanca(self):
-        validar_selector_css("span[itemprop=price]")
-        with self.assertRaises(ValidationError):
-            validar_selector_css("<script>alert(1)</script>")
-
-    def test_formulario_rechaza_url_de_otro_dominio(self):
-        configurar()
-        self.client.force_login(crear_usuarios()["analista"])
-        tv, mapeos = crear_escenario()
-        alfa = mapeos["Alfa"].competidor
-        mapeos["Alfa"].delete()
-        r = self.client.post(
-            reverse("mapeo_nuevo", args=[tv.pk]), {"competidor": alfa.pk, "url": "https://malicioso.com/x", "activo": "on"}
-        )
-        self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "debe pertenecer al dominio")
-        self.assertFalse(ProductoCompetidor.objects.filter(competidor=alfa).exists())
-
-    def test_busqueda_con_sql_malicioso_no_afecta(self):
-        self.client.force_login(crear_usuarios()["admin"])
-        r = self.client.get(reverse("auditoria"), {"accion": "' OR 1=1; DROP TABLE auth_user; --"})
-        self.assertEqual(r.status_code, 200)
-        from django.contrib.auth.models import User
-
-        self.assertTrue(User.objects.exists())
-
-    def test_xss_se_escapa_en_plantillas(self):
-        configurar()
-        tv, _ = crear_escenario()
-        tv.nombre = "<script>alert('xss')</script>"
-        tv.save()
-        self.client.force_login(crear_usuarios()["lector"])
-        r = self.client.get(reverse("dashboard"))
-        self.assertNotContains(r, "<script>alert")
-        self.assertContains(r, "&lt;script&gt;")
-
-    def test_inyeccion_de_formulas_en_excel(self):
-        self.assertEqual(_sanitizar_celda("=HYPERLINK(\"http://x\")"), "'=HYPERLINK(\"http://x\")")
-        self.assertEqual(_sanitizar_celda("Smart TV"), "Smart TV")
-        self.assertEqual(_sanitizar_celda(100), 100)
-
-
-class AuditoriaInalterableTests(TestCase):
-    def test_no_se_puede_modificar_ni_borrar(self):
-        r = RegistroAuditoria.objects.create(accion="LOGIN_OK", nombre_usuario="x")
-        r.detalle = "alterado"
-        with self.assertRaises(PermissionError):
-            r.save()
-        with self.assertRaises(PermissionError):
-            r.delete()

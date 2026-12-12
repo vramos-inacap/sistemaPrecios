@@ -1,6 +1,7 @@
 """Controladores (la "C" de MVC). Cada vista declara explícitamente qué acción del
 RBAC necesita; las que modifican datos solo aceptan POST con token CSRF."""
 from django.contrib import messages
+from django.contrib.auth.decorators import login_not_required
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,7 +17,17 @@ from .models import Alerta, Competidor, EjecucionExtraccion, PrecioCompetidor, P
 from .servicios import reportes
 from .servicios.comparacion import ServicioComparacionPrecios
 from .servicios.configuracion import GestorConfiguracion
-from .servicios.extraccion import ServicioExtraccion
+from .servicios.extraccion import ServicioExtraccion, ejecutar_en_segundo_plano
+
+
+# --- Página de inicio (pública) -------------------------------------------------
+@login_not_required
+def inicio(request):
+    """Presenta el sistema y sus servicios a quien aún no inicia sesión.
+    Quien ya inició sesión va directo a su panel."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    return render(request, "precios/inicio.html")
 
 
 # --- Dashboard ----------------------------------------------------------------
@@ -122,15 +133,19 @@ def competidor_form(request, pk=None):
 @requiere_permiso("ejecutar_extraccion")
 @require_POST
 def ejecutar_extraccion(request):
-    ejecucion = ServicioExtraccion().ejecutar(
-        origen=EjecucionExtraccion.Origen.MANUAL, usuario=request.user, request=request
+    if ServicioExtraccion.hay_ejecucion_en_curso():
+        messages.warning(request, "Ya hay una extracción en curso. Espera a que termine para iniciar otra.")
+        return redirect("dashboard")
+    ejecucion = EjecucionExtraccion.objects.create(origen=EjecucionExtraccion.Origen.MANUAL, usuario=request.user)
+    ejecutar_en_segundo_plano(
+        lambda: ServicioExtraccion().ejecutar(
+            origen=EjecucionExtraccion.Origen.MANUAL, usuario=request.user, request=request, ejecucion=ejecucion
+        )
     )
-    nivel = messages.WARNING if ejecucion.fallidas else messages.SUCCESS
-    messages.add_message(
+    messages.info(
         request,
-        nivel,
-        f"Extracción terminada: {ejecucion.exitosas} exitosas, {ejecucion.fallidas} con error, "
-        f"{ejecucion.alertas} alertas de precio nuevas.",
+        f"Extracción #{ejecucion.pk} iniciada. Los precios se actualizarán en el dashboard al terminar "
+        "(puedes seguir usando el sistema mientras tanto).",
     )
     return redirect("dashboard")
 

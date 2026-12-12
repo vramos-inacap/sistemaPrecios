@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formato %}
+{% load formato l10n static %}
 {% block contenido %}
 <nav aria-label="breadcrumb">
   <ol class="breadcrumb">
@@ -10,7 +10,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">{{ producto.nombre }}</h1>
+    <h1 class="h3 fw-bold mb-1 text-gray-800">{{ producto.nombre }}</h1>
     <p class="text-secondary mb-0">
       SKU {{ producto.sku }} · Precio propio {{ producto.precio_propio|clp }} · Umbral de alerta {{ umbral|pct }}
       {% if not producto.activo %}<span class="badge text-bg-secondary">inactivo</span>{% endif %}
@@ -18,17 +18,17 @@
   </div>
   {% if permisos.gestionar_productos %}
   <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary" href="{% url 'producto_editar' producto.pk %}">Editar producto</a>
-    <a class="btn btn-primary" href="{% url 'mapeo_nuevo' producto.pk %}">+ URL de competidor</a>
+    <a class="btn btn-light btn-sm shadow-sm" href="{% url 'producto_editar' producto.pk %}"><i class="fa-solid fa-pen" aria-hidden="true"></i>Editar producto</a>
+    <a class="btn btn-primary btn-sm shadow-sm" href="{% url 'mapeo_nuevo' producto.pk %}"><i class="fa-solid fa-plus text-white-50" aria-hidden="true"></i>URL de competidor</a>
   </div>
   {% endif %}
 </div>
 
 <div class="card mb-4">
-  <div class="card-header bg-white fw-semibold">URLs mapeadas (RF-01)</div>
+  <div class="card-header"><h2 class="titulo-tarjeta"><i class="fa-solid fa-link me-2" aria-hidden="true"></i>URLs mapeadas (RF-01)</h2></div>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
-      <thead class="table-light"><tr><th>Competidor</th><th>URL</th><th>Estado</th><th class="text-end">Errores seguidos</th>{% if permisos.gestionar_productos %}<th></th>{% endif %}</tr></thead>
+      <thead><tr><th>Competidor</th><th>URL</th><th>Estado</th><th class="text-end">Errores seguidos</th>{% if permisos.gestionar_productos %}<th></th>{% endif %}</tr></thead>
       <tbody>
       {% for m in mapeos %}
         <tr>
@@ -55,14 +55,25 @@
   </div>
 </div>
 
+<!-- Gráfico del historial: lo dibuja js/panel.js con los datos de la tabla de abajo -->
+<div class="card mb-4" data-grafico hidden>
+  <div class="card-header"><h2 class="titulo-tarjeta"><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i>Evolución del precio total (precio + envío)</h2></div>
+  <div class="card-body">
+    <div class="contenedor-grafico">
+      <canvas id="grafico-historial" data-precio-propio="{{ producto.precio_propio|unlocalize }}" role="img"
+              aria-label="Gráfico de líneas con el precio total de cada competidor en el tiempo y el precio propio como referencia. Los mismos datos están en la tabla Historial de capturas."></canvas>
+    </div>
+  </div>
+</div>
+
 <div class="card">
-  <div class="card-header bg-white fw-semibold">Historial de capturas</div>
+  <div class="card-header"><h2 class="titulo-tarjeta"><i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>Historial de capturas</h2></div>
   <div class="table-responsive">
-    <table class="table table-sm table-striped align-middle mb-0">
-      <thead class="table-light"><tr><th>Fecha</th><th>Competidor</th><th class="text-end">Precio</th><th class="text-end">Envío</th><th class="text-end">Total</th><th class="text-end">Brecha</th><th>Estado</th></tr></thead>
+    <table class="table table-sm table-striped align-middle mb-0" id="tabla-historial">
+      <thead><tr><th>Fecha</th><th>Competidor</th><th class="text-end">Precio</th><th class="text-end">Envío</th><th class="text-end">Total</th><th class="text-end">Brecha</th><th>Estado</th></tr></thead>
       <tbody>
       {% for c in historial %}
-        <tr>
+        <tr{% if c.precio_total is not None %} data-fecha="{{ c.fecha_captura|date:'Y-m-d H:i:s' }}" data-competidor="{{ c.mapeo.competidor }}" data-total="{{ c.precio_total|unlocalize }}"{% endif %}>
           <td class="text-nowrap">{{ c.fecha_captura|date:"d-m-Y H:i:s" }}</td>
           <td>{{ c.mapeo.competidor }}</td>
           <td class="text-end">{{ c.precio_producto|clp }}</td>
@@ -82,3 +93,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts_extra %}<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>{% endblock %}

@@ -1,8 +1,9 @@
 # Pipeline CI/CD del Sistema Inteligente de Precios
 #   1. calidad   -> lint (ruff), análisis estático de seguridad (bandit) y dependencias vulnerables (pip-audit)
 #   2. pruebas   -> migraciones + tests contra MySQL real + cobertura + check --deploy
-#   3. imagen    -> construye la imagen Docker; en "main" la publica en GitHub Container Registry
-#   4. despliegue-> (opcional) Cloud Run, solo en "main" y cuando el equipo active la variable DEPLOY_HABILITADO
+#   3. entrega   -> construye la imagen Docker, la arranca y verifica que responde (prueba de humo),
+#                   le pasa un escaneo OWASP ZAP baseline (DevSecOps) y, en "main", la publica en
+#                   GitHub Container Registry (ghcr.io) = entrega continua
 name: CI/CD
 
 on:
@@ -10,6 +11,11 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:        # permite ejecutarlo a mano desde la pestaña Actions
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -65,7 +71,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Tests (criterios de aceptación, seguridad, vistas) con cobertura
         run: |
-          coverage run manage.py test --verbosity 2
+          coverage run --branch manage.py test --verbosity 2
           coverage report --fail-under=80
       - name: Configuración de producción segura
         env:
@@ -74,7 +80,7 @@ jobs:
           ALLOWED_HOSTS: precios.ejemplo.cl
         run: python manage.py check --deploy --fail-level WARNING
 
-  imagen:
+  entrega:
     runs-on: ubuntu-latest
     needs: pruebas
     permissions:
@@ -82,47 +88,70 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - name: Nombre de la imagen (ghcr exige minúsculas)
+        run: echo "IMAGEN=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
       - name: Construir imagen
-        run: docker build -t ghcr.io/${{ github.repository }}:${{ github.sha }} .
-      - name: Publicar imagen (solo main)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          IMAGEN=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          docker tag ghcr.io/${{ github.repository }}:${{ github.sha }} $IMAGEN:${{ github.sha }}
-          docker tag ghcr.io/${{ github.repository }}:${{ github.sha }} $IMAGEN:latest
-          docker push $IMAGEN:${{ github.sha }}
-          docker push $IMAGEN:latest
-
-  despliegue:
-    runs-on: ubuntu-latest
-    needs: imagen
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_HABILITADO == 'true'
-    environment: produccion   # requiere aprobación manual configurable en GitHub
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$IMAGEN:${{ github.sha }}" .
+      - name: Prueba de humo (arrancar el contenedor y pedir la página de login)
+        run: |
+          docker run -d --name app -p 8000:8000 \
+            -e SECRET_KEY="humo-${{ github.run_id }}-clave-temporal-solo-para-esta-prueba" \
+            -e DB_ENGINE=sqlite -e ALLOWED_HOSTS=localhost -e SECURE_SSL_REDIRECT=False \
+            "$IMAGEN:${{ github.sha }}"
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:8000/cuentas/login/ && break
+            sleep 2
+          done
+          CODIGO=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/cuentas/login/)
+          echo "Login responde HTTP $CODIGO"
+          test "$CODIGO" = "200"
+          echo "Cabeceras de seguridad:"
+          curl -sI http://localhost:8000/cuentas/login/ | grep -iE "content-security-policy|x-frame-options|x-content-type-options"
+          curl -sI http://localhost:8000/cuentas/login/ | grep -qi "content-security-policy"
+          # La página de inicio es pública (200); el panel sin sesión debe redirigir al login (302)
+          INICIO=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/)
+          echo "Página de inicio responde HTTP $INICIO"
+          test "$INICIO" = "200"
+          PROTEGIDA=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/panel/)
+          echo "Panel sin sesión responde HTTP $PROTEGIDA"
+          test "$PROTEGIDA" = "302"
+      - name: Escaneo de seguridad OWASP ZAP baseline (DevSecOps)
+        # Escaneo pasivo del contenedor recién construido. -I: las advertencias no detienen
+        # el pipeline; el reporte queda como artefacto descargable de la ejecución.
+        continue-on-error: true
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8000/ -r zap-baseline.html -J zap-baseline.json -I
+      - name: Guardar el reporte de ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: sistema-precios
-          region: southamerica-west1   # Santiago de Chile
-          source: .
-          flags: --add-cloudsql-instances=${{ vars.CLOUDSQL_INSTANCIA }}
-          env_vars: |
-            DEBUG=False
-            ALLOWED_HOSTS=${{ vars.ALLOWED_HOSTS }}
-            CSRF_TRUSTED_ORIGINS=${{ vars.CSRF_TRUSTED_ORIGINS }}
-            DB_ENGINE=mysql
-            DB_HOST=/cloudsql/${{ vars.CLOUDSQL_INSTANCIA }}
-            DB_NAME=sistema_precios
-            DB_USER=precios_app
-          secrets: |
-            SECRET_KEY=django-secret-key:latest
-            DB_PASSWORD=db-password:latest
-            Co-Authored-By: Claude Opus 5.5
+          name: reporte-owasp-zap
+          path: zap/
+          if-no-files-found: ignore
+      - name: Registro del contenedor (si algo falla)
+        if: failure()
+        run: docker logs app
+      - name: Publicar imagen en GitHub Container Registry (solo main)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGEN:${{ github.sha }}" "$IMAGEN:latest"
+          docker push "$IMAGEN:${{ github.sha }}"
+          docker push "$IMAGEN:latest"
+          {
+            echo "### Imagen entregada"
+            echo ""
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Imagen | \`$IMAGEN\` |"
+            echo "| Etiquetas | \`latest\`, \`${{ github.sha }}\` |"
+            echo "| Commit | ${{ github.sha }} |"
+            echo ""
+            echo "Para ejecutarla: \`docker pull $IMAGEN:latest\`"
+          } >> "$GITHUB_STEP_SUMMARY"

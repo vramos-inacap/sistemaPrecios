@@ -1,0 +1,51 @@
+digraph C {
+  graph [fontname="Arial", pad=0.25, bgcolor=white, nodesep=0.35, ranksep=0.38];
+  node [fontname="Arial", fontsize=14, shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#1f7ab8", fontcolor="#1f2a37", margin="0.14,0.07", penwidth=1.2];
+  edge [fontname="Arial", fontsize=12.5, color="#5f6b7a", fontcolor="#33415c", penwidth=1.3, arrowsize=0.8];
+  graph [rankdir=TB, nodesep=0.3, ranksep=0.55, compound=true, newrank=true];
+  node [shape=component, fontsize=13.5, margin="0.16,0.08"];
+
+  nav [label=<<b>Navegador</b><br/><font point-size="11.5">Bootstrap 5 (CDN con SRI) · app.js</font>>, shape=box, fillcolor="#f1f3f4", color="#5f6b7a"];
+
+  subgraph cluster_web {
+    label=<<b>Contenedor «web» — Django 6 + Gunicorn</b>>; fontsize=15; style="rounded,filled"; fillcolor="#f7faff"; color="#1f7ab8";
+    subgraph cluster_mw { label=<<i>Middleware de seguridad</i>>; fontsize=12.5; style="rounded,dashed"; color="#9aa0a6"; fillcolor="#ffffff";
+      mw1 [label="LoginRequiredMiddleware"];
+      mw2 [label="CsrfViewMiddleware"];
+      mw3 [label=<CabecerasSeguridad<br/>Middleware (CSP)>];
+    }
+    cue [label=<<b>cuentas</b><br/><font point-size="11.5">login con bloqueo · roles.py<br/>@requiere_permiso</font>>];
+    pre [label=<<b>precios</b><br/><font point-size="11.5">vistas · formularios · validadores<br/>modelos · reportes Excel/PDF</font>>];
+    srv [label=<<b>precios.servicios</b><br/><font point-size="11.5">ServicioExtraccion · ScraperFactory<br/>Extractores (Adapter) · ClienteHTTP<br/>Comparación (Observer) · GestorConfiguracion</font>>];
+    aud [label=<<b>auditoria</b><br/><font point-size="11.5">RegistroAuditoria (solo inserción)<br/>señales de login/logout</font>>];
+    dem [label=<<b>tienda_demo</b><br/><font point-size="11.5">solo con DEBUG=True</font>>, style="filled,dashed", fillcolor="#fafafa", color="#9aa0a6"];
+  }
+
+  pla [label=<<b>Contenedor «planificador»</b><br/><font point-size="11.5">manage.py ejecutar_extraccion --bucle</font>>, fillcolor="#e3f4e8", color="#2e8b57"];
+  db  [label=<<b>MySQL 8.4</b><br/><font point-size="11.5">contenedor «db» · volumen persistente<br/>tabla cache_sistema (caché compartida)</font>>, shape=cylinder, fillcolor="#e8f0fe", color="#1f7ab8"];
+  smtp [label=<<b>Servidor SMTP</b>>, shape=box, style="rounded,filled,dashed", fillcolor="#fafafa", color="#9aa0a6"];
+  web [label=<<b>Sitios de competidores</b><br/><font point-size="11.5">HTTPS · robots.txt</font>>, shape=box, style="rounded,filled,dashed", fillcolor="#fafafa", color="#9aa0a6"];
+
+  subgraph cluster_gh { label=<<b>GitHub (SaaS)</b>>; fontsize=15; style="rounded,filled"; fillcolor="#fffcf2"; color="#b07d00";
+    node [fillcolor="#fef7e0", color="#b07d00"];
+    act [label=<<b>GitHub Actions</b><br/><font point-size="11.5">calidad → pruebas → entrega</font>>];
+    ghcr [label=<<b>GitHub Container Registry</b><br/><font point-size="11.5">imagen Docker :latest</font>>];
+  }
+
+  nav -> mw1 [label=" HTTP(S)", lhead=cluster_mw];
+  mw3 -> cue [ltail=cluster_mw];
+  mw3 -> pre [ltail=cluster_mw];
+  pre -> cue [label="permisos", style=dashed];
+  pre -> srv [label="usa"];
+  pre -> aud [label="registra", style=dashed];
+  srv -> aud [style=dashed];
+  pla -> srv [label="ejecuta"];
+  {pre srv aud} -> db [label="ORM + PyMySQL"];
+  srv -> web [label="GET"];
+  srv -> smtp [label="alertas"];
+  act -> ghcr [label="publica"];
+  ghcr -> pla [label="misma imagen", style=dotted];
+  ghcr -> dem [label="imagen", style=dotted, lhead=cluster_web];
+  {rank=same; nav; act;}
+  {rank=same; db; web; smtp;}
+}

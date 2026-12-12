@@ -1,0 +1,73 @@
+classDiagram
+  direction LR
+  class Producto {
+    +sku: String «único»
+    +nombre: String
+    +precio_propio: int CLP
+    +umbral_alerta_pct: Decimal opcional
+    +activo: bool
+  }
+  class Competidor {
+    +nombre: String «único»
+    +dominio: String
+    +tipo_extractor: generico | json_ld
+    +selector_precio: String
+    +selector_envio: String
+    +activo: bool
+  }
+  class ProductoCompetidor {
+    +url: URL
+    +estado: PENDIENTE | OK | REVISION
+    +errores_consecutivos: int
+    +activo: bool
+    +clean() valida dominio
+  }
+  class PrecioCompetidor {
+    +precio_producto: int
+    +costo_envio: int
+    +precio_propio_referencia: int
+    +brecha_pct: Decimal
+    +estado: EXITOSA | ERROR
+    +mensaje_error: String
+    +fecha_captura: DateTime
+    +precio_total() int
+  }
+  class Alerta {
+    +tipo: BRECHA | URL_ROTA
+    +brecha_pct: Decimal
+    +umbral_pct: Decimal
+    +mensaje: String
+    +enviada: bool
+  }
+  class ConfiguracionSistema {
+    +frecuencia_horas: 6 | 12 | 24
+    +umbral_alerta_pct: Decimal
+    +timeout_segundos: int
+    +pausa_entre_peticiones_seg: Decimal
+    +respetar_robots_txt: bool
+    +errores_para_revision: int
+    +correos_alerta: String
+  }
+  class EjecucionExtraccion {
+    +origen: PROGRAMADA | MANUAL
+    +inicio, fin: DateTime
+    +total, exitosas, fallidas, alertas: int
+  }
+  class RegistroAuditoria {
+    «solo inserción»
+    +fecha: DateTime
+    +accion: 13 tipos
+    +objeto, detalle: String
+    +ip: IP
+  }
+  class Usuario {
+    «Django auth»
+    +grupo: Administrador | Analista | Lector
+  }
+  Producto "1" *-- "0..*" ProductoCompetidor : mapeos
+  Competidor "1" o-- "0..*" ProductoCompetidor : protegido al borrar
+  ProductoCompetidor "1" *-- "0..*" PrecioCompetidor : capturas
+  ProductoCompetidor "1" *-- "0..*" Alerta
+  PrecioCompetidor "0..1" <-- Alerta : origina
+  Usuario "0..1" <-- EjecucionExtraccion : manual
+  Usuario "0..1" <-- RegistroAuditoria : quién

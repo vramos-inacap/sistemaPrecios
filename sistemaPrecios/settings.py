@@ -50,6 +50,10 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = leer_lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = leer_lista("CSRF_TRUSTED_ORIGINS")
+# Hallazgo de OWASP ZAP (Etapa 3): la cookie del token CSRF no tenía HttpOnly. El sistema
+# no lee esa cookie desde JavaScript (el token va en un campo oculto del formulario), así
+# que se marca HttpOnly para que un script malicioso tampoco pueda leerla.
+CSRF_COOKIE_HTTPONLY = True
 
 
 # Aplicaciones -----------------------------------------------------------------
@@ -183,13 +187,20 @@ USE_TZ = True
 MESSAGE_TAGS = {mensajes.ERROR: "danger"}
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+# Los archivos estáticos viven dentro de la app principal (precios/static/), y Django los
+# encuentra solo con AppDirectoriesFinder; por eso no hace falta STATICFILES_DIRS.
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Caché: el dashboard guarda sus datos 5 minutos para cargar en < 2 s (RNF-03) ---
 
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# Caché en la base de datos (defectos D-01 y D-02): la comparten todos los procesos
+# de Gunicorn y el planificador. Antes era memoria local de cada proceso, por lo que
+# el bloqueo de login se contaba por separado en cada uno y el dashboard no se
+# enteraba de las extracciones hechas por el planificador. La tabla la crea la
+# migración precios/0002_tabla_cache.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "cache_sistema"}}
+EXTRACCION_EN_SEGUNDO_PLANO = not TESTING
 DASHBOARD_CACHE_SEGUNDOS = 300
 
 
